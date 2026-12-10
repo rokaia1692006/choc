@@ -1,38 +1,40 @@
-<header class="top"><h2>Categories</h2><a class="btn" routerLink="/products">Back to products</a></header>
+<div class="max-w-4xl mx-auto px-6 py-8">
+  <h1 class="text-xl font-semibold text-stone-900">Categories</h1>
 
-@if (error()) { <p class="err" role="alert">{{ error() }}</p> }
+  <app-error-line [message]="error()" />
 
-<section class="card">
-  <label class="f">Category
-    <select class="input" [ngModel]="target()" (ngModelChange)="onTargetChange($event)">
-      <option value="new">+ New category</option>
-      @for (c of categories(); track c.id) { <option [ngValue]="c.id">{{ c.name.en }}</option> }
-    </select>
-  </label>
+  <div class="overflow-x-auto mt-6">
+    <table class="w-full text-sm border-t-2 border-stone-900 min-w-[40rem]">
+      <thead>
+        <tr class="text-left text-stone-500 border-b border-stone-400">
+          <th class="font-normal py-2 pr-3">Name (English)</th>
+          <th class="font-normal py-2 pr-3">Name (Arabic)</th>
+          <th class="font-normal py-2 pr-3 w-24">Order</th>
+          <th class="font-normal py-2 pr-3 w-20">Shown</th>
+          <th class="w-16"></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="new-row border-b border-stone-400">
+          <td class="pr-3"><input class="cell" maxlength="120" aria-label="New category name" [(ngModel)]="draft.name.en" (keydown.enter)="add()"></td>
+          <td class="pr-3"><input class="cell" dir="rtl" maxlength="120" aria-label="New category name in Arabic" [(ngModel)]="draft.name.ar" (keydown.enter)="add()"></td>
+          <td class="pr-3"><input class="cell" type="number" min="0" aria-label="Sort order" [(ngModel)]="draft.sortOrder"></td>
+          <td class="pr-3"><input type="checkbox" aria-label="Shown in shop" [(ngModel)]="draft.isActive"></td>
+          <td><button class="btn" type="button" (click)="add()">Add</button></td>
+        </tr>
 
-  @if (target() === 'new') {
-    <label class="f">Category name (English)
-      <input class="field" type="text" maxlength="120" [(ngModel)]="newNameEn"></label>
-    <label class="f">Category name (Arabic)
-      <input class="field" dir="rtl" type="text" maxlength="120" [(ngModel)]="newNameAr"></label>
-  }
-
-  <p class="hint">Tick the products in this category. A product can be in several categories.</p>
-
-  <div class="picks">
-    @for (p of products(); track p.id) {
-      <label class="chk">
-        <input type="checkbox" [checked]="picked().has(p.id)" (change)="togglePick(p.id)"> {{ p.name.en }}
-      </label>
-    }
+        @for (c of rows(); track c.id) {
+          <tr class="border-b border-stone-200 hover:bg-stone-50">
+            <td class="pr-3"><input class="cell" maxlength="120" aria-label="Name" [(ngModel)]="c.name.en" (change)="save(c)"></td>
+            <td class="pr-3"><input class="cell" dir="rtl" maxlength="120" aria-label="Name in Arabic" [(ngModel)]="c.name.ar" (change)="save(c)"></td>
+            <td class="pr-3"><input class="cell" type="number" min="0" aria-label="Sort order" [(ngModel)]="c.sortOrder" (change)="save(c)"></td>
+            <td class="pr-3"><input type="checkbox" aria-label="Shown in shop" [(ngModel)]="c.isActive" (change)="save(c)"></td>
+            <td><button class="link-danger" type="button" (click)="remove(c)">Delete</button></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="5" class="py-8 text-stone-500">No categories yet.</td></tr>
+        }
+      </tbody>
+    </table>
   </div>
-
-  <div class="acts">
-    <button class="btn btn-primary" (click)="applyCategory()" [disabled]="!canApply() || busy()">
-      {{ target() === 'new' ? 'Create category' : 'Save category' }}
-    </button>
-    @if (target() !== 'new') {
-      <button class="btn btn-danger" (click)="deleteCategory()">Delete category</button>
-    }
-  </div>
-</section>
+</div>

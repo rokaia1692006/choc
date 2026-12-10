@@ -2,11 +2,11 @@
   <div class="authcard">
 
     <div class="authheader">
-      <a routerLink="/" class="authlogo">Bonbon Boutique</a>
+      <a routerLink="/" class="authlogo">Cocoa</a>
       <h1 class="authtitle">{{ lang.isArabic() ? 'إعادة تعيين كلمة المرور' : 'Password Reset' }}</h1>
 
       <div class="steps">
-        <span class="step" [class.active]="step() === 'phone'" [class.done]="step() === 'code' || step() === 'newPassword'">1</span>
+        <span class="step" [class.active]="step() === 'email'" [class.done]="step() === 'code' || step() === 'newPassword'">1</span>
         <span class="step-line" [class.done]="step() === 'code' || step() === 'newPassword'"></span>
         <span class="step" [class.active]="step() === 'code'" [class.done]="step() === 'newPassword'">2</span>
         <span class="step-line" [class.done]="step() === 'newPassword'"></span>
@@ -16,26 +16,28 @@
 
    
     @if (error()) {
-      <div class="autherror">{{ error() }}</div>
+      <app-error [message]="error()" />
     }
     @if (success()) {
-      <div class="authsuccess">{{ success() }}</div>
+      <app-error type="success" [message]="success()" />
     }
 
-    @if (step() === 'phone') {
-      <form class="authform" (ngSubmit)="submitPhone()">
+    @if (step() === 'email') {
+      <form class="authform" (ngSubmit)="submitEmail()">
         <div class="formgroup">
-          <label for="phone">{{ lang.isArabic() ? 'رقم الهاتف' : 'Phone Number' }}</label>
+          <label for="email">{{ lang.isArabic() ? 'البريد الإلكتروني' : 'Email Address' }}</label>
           <input
-            id="phone"
-            type="tel"
-            placeholder="+20 1XX XXX XXXX"
-            [(ngModel)]="phone"
-            name="phone"
+            id="email"
+            type="email"
+            placeholder="name@example.com"
+            autocomplete="email"
+            [(ngModel)]="email"
+            name="email"
             required />
         </div>
+        <app-captcha (solved)="onCaptchaSolved($event)" (expired)="onCaptchaExpired()" />
         <button type="submit" class="authbtn" [disabled]="loading()">
-          {{ loading() ? (lang.isArabic() ? 'جاري التحقق...' : 'Checking...') : (lang.isArabic() ? 'إرسال الرمز' : 'Send Code') }}
+          {{ loading() ? (lang.isArabic() ? 'جاري الإرسال...' : 'Sending...') : (lang.isArabic() ? 'إرسال الرمز' : 'Send Code') }}
         </button>
       </form>
     }
@@ -43,23 +45,25 @@
     @if (step() === 'code') {
       <form class="authform" (ngSubmit)="submitCode()">
         <p class="stepinfo">
-          {{ lang.isArabic() ? 'أدخل الرمز المرسل إلى' : 'Enter the code sent to' }} <strong>{{ phone }}</strong>
+          {{ lang.isArabic() ? 'أدخل الرمز المرسل إلى' : 'Enter the code sent to' }} <strong>{{ email }}</strong>
         </p>
         <div class="formgroup">
           <label for="code">{{ lang.isArabic() ? 'رمز التحقق' : 'Verification Code' }}</label>
           <input
             id="code"
             type="text"
-            placeholder="XXXX"
+            placeholder="XXXXXX"
+            autocomplete="one-time-code"
             [(ngModel)]="confirmCode"
             name="confirmCode"
-            maxlength="6"
+            maxlength="8"
             required />
         </div>
         <button type="submit" class="authbtn" [disabled]="loading()">
           {{ loading() ? (lang.isArabic() ? 'جاري التأكيد...' : 'Verifying...') : (lang.isArabic() ? 'تأكيد الرمز' : 'Verify Code') }}
         </button>
-        <button type="button" class="authbtn-ghost" (click)="resendCode()">
+        <app-captcha (solved)="onCaptchaSolved($event)" (expired)="onCaptchaExpired()" />
+        <button type="button" class="authbtn-ghost" [disabled]="loading() || !captchaToken" (click)="resendCode()">
           {{ lang.isArabic() ? 'إعادة إرسال الرمز' : 'Resend Code' }}
         </button>
       </form>
@@ -72,7 +76,8 @@
           <input
             id="newPassword"
             type="password"
-            [placeholder]="lang.isArabic() ? '٦ أحرف على الأقل' : 'Min. 6 characters'"
+            autocomplete="new-password"
+            [placeholder]="lang.isArabic() ? '٨ أحرف على الأقل' : 'Min. 8 characters'"
             [(ngModel)]="newPassword"
             name="newPassword"
             required />
@@ -82,6 +87,7 @@
           <input
             id="confirmNewPassword"
             type="password"
+            autocomplete="new-password"
             [placeholder]="lang.isArabic() ? 'كرر كلمة المرور' : 'Repeat your password'"
             [(ngModel)]="confirmNewPassword"
             name="confirmNewPassword"

@@ -33,12 +33,9 @@ export class AuthService {
     }
   }
 
-  login(phone: string, password: string): Observable<User> {
-    return this.http.post<AuthResponse>(`${API_URL}/customer-auth/login`, { phone, password }, { withCredentials: true }).pipe(
-      map(response => this.unwrapUser(response)),
-      tap(user => this._user.set(user))
-    );
-  }
+  login(email: string, password: string) {
+  return this.http.post<{ challengeToken: string }>(`${API_URL}/customer-auth/login`, { email, password }, { withCredentials: true });
+}
 
   startRegistration(data: { name: string; email: string; phone: string; password: string; address: string; city: string; apartment?: string }, verificationToken: string): Observable<User> {
     const registration = { ...data, verificationToken };
@@ -48,13 +45,31 @@ export class AuthService {
     );
   }
 
-  verifyRegistration(phone: string, code: string): Observable<User> {
-    return this.http.post<AuthResponse>(`${API_URL}/customer-auth/register/verify`, { phone, code }, { withCredentials: true }).pipe(
-      map(response => this.unwrapUser(response)),
-      tap(user => this._user.set(user))
-    );
+    startPhoneVerification(phone: string, purpose: 'checkout'): Observable<VerificationCodeResponse> {
+    return this.http.post<VerificationCodeResponse>(`${API_URL}/customer-auth/verification/start`, { phone, purpose }, { withCredentials: true });
   }
 
+  resendVerification(phone: string, purpose: 'checkout'): Observable<VerificationCodeResponse> {
+    return this.http.post<VerificationCodeResponse>(`${API_URL}/customer-auth/verification/resend`, { phone, purpose }, { withCredentials: true });
+  }
+
+  verifyPhone(phone: string, code: string, purpose: 'checkout'): Observable<void> {
+    return this.http.post<void>(`${API_URL}/customer-auth/verification/confirm`, { phone, code, purpose }, { withCredentials: true });
+  }
+
+  resetPassword(email: string, verificationToken: string, password: string): Observable<void> {
+    return this.http.post<void>(`${API_URL}/customer-auth/password/reset`, { email, verificationToken, password }, { withCredentials: true });
+  }
+verifyLogin(email: string, challengeToken: string, code: string): Observable<User> {
+  return this.http.post<AuthResponse>(
+    `${API_URL}/customer-auth/login/verify`,
+    { email, challengeToken, code },
+    { withCredentials: true }
+  ).pipe(
+    map(response => this.unwrapUser(response)),
+    tap(user => this._user.set(user))
+  );
+}
   registerAfterVerification(data: { name: string; phone: string; password: string; address: string; city: string; apartment?: string }, code: string): Observable<User> {
     return this.http.post<AuthResponse>(`${API_URL}/customer-auth/register/verified`, { profile: data, code }, { withCredentials: true }).pipe(
       map(response => this.unwrapUser(response)),
@@ -62,21 +77,13 @@ export class AuthService {
     );
   }
 
-  startPhoneVerification(phone: string, purpose: 'checkout' | 'password-reset'): Observable<VerificationCodeResponse> {
-    return this.http.post<VerificationCodeResponse>(`${API_URL}/customer-auth/verification/start`, { phone, purpose }, { withCredentials: true });
-  }
+  startAccountDeletion() {
+  return this.http.post<void>(`${API_URL}/customer-auth/delete/start`, {}, { withCredentials: true });
+}
 
-  resendVerification(phone: string, purpose: 'registration' | 'checkout' | 'password-reset'): Observable<VerificationCodeResponse> {
-    return this.http.post<VerificationCodeResponse>(`${API_URL}/customer-auth/verification/resend`, { phone, purpose }, { withCredentials: true });
-  }
-
-  verifyPhone(phone: string, code: string, purpose: 'checkout' | 'password-reset'): Observable<void> {
-    return this.http.post<void>(`${API_URL}/customer-auth/verification/confirm`, { phone, code, purpose }, { withCredentials: true });
-  }
-
-  resetPassword(phone: string, code: string, password: string): Observable<void> {
-    return this.http.post<void>(`${API_URL}/customer-auth/password/reset`, { phone, code, password }, { withCredentials: true });
-  }
+confirmAccountDeletion(code: string) {
+  return this.http.post<void>(`${API_URL}/customer-auth/delete`, { code }, { withCredentials: true });
+}
 
   updateProfile(data: Partial<User>): Observable<User> {
     return this.http.put<AuthResponse>(`${API_URL}/customers/me`, data, { withCredentials: true }).pipe(

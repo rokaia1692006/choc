@@ -1,0 +1,49 @@
+<main class="customizer">
+  <header class="page-head">
+    <div><p class="eyebrow">STOREFRONT DESIGN</p><h1>Product card designs</h1><p class="hint">Save reusable HTML/CSS accents. Staff can assign an active design when editing a product.</p></div>
+    <button class="btn" type="button" (click)="reset()">New design</button>
+  </header>
+
+  @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+
+  <div class="workspace">
+    <aside class="saved-designs" aria-label="Saved card designs">
+      <h2>Saved designs</h2>
+      @for (item of items(); track item.id) {
+        <button type="button" class="design-row" [class.selected]="selectedId() === item.id" (click)="edit(item)">
+          <span>{{ item.name }}</span><small>{{ item.isActive ? 'Active' : 'Inactive' }}</small>
+        </button>
+      } @empty { <p class="hint">No saved designs yet.</p> }
+    </aside>
+
+    <section class="editor" aria-label="Card design editor">
+      <label class="field">Design name
+        <input class="input" maxlength="80" [(ngModel)]="name" placeholder="Winter collection">
+      </label>
+      <label class="active-toggle"><input type="checkbox" [(ngModel)]="isActive"> Available for staff to select</label>
+      <p class="tokens">Template tokens: <code>{{ '{{name}}' }}</code>, <code>{{ '{{description}}' }}</code> for the short product description, <code>{{ '{{price}}' }}</code>, <code>{{ '{{badge}}' }}</code>, <code>{{ '{{image}}' }}</code> for an image URL, and <code>{{ '{{button}}' }}</code> for the live Add to Cart or quantity control. Place each token anywhere in your HTML and style the button with <code>.card-action-button</code>.</p>
+      <div class="code-grid">
+        <label class="field">HTML fragment
+          <textarea class="code" spellcheck="false" maxlength="10000" [(ngModel)]="html" aria-label="Customization HTML"></textarea>
+        </label>
+        <label class="field">CSS
+          <textarea class="code" spellcheck="false" maxlength="10000" [(ngModel)]="css" aria-label="Customization CSS"></textarea>
+        </label>
+      </div>
+      <p class="hint">Scripts, nested frames, forms, and navigation are blocked. Only the provided product image can load. The preview runs in a sandbox.</p>
+      <div class="actions">
+        <button class="btn btn-primary" type="button" [disabled]="saving()" (click)="save()">{{ saving() ? 'Saving…' : 'Save design' }}</button>
+        @if (selectedId() !== null) { <button class="btn btn-danger" type="button" (click)="remove()">Delete</button> }
+      </div>
+    </section>
+
+    <section class="preview" aria-label="Sandboxed card preview">
+      <h2>Preview</h2>
+      <p class="hint">Full product card preview</p>
+      <div class="sample-card">
+        <iframe title="Isolated card customization preview" sandbox="allow-scripts" referrerpolicy="no-referrer" [srcdoc]="previewDocument()"></iframe>
+      </div>
+    </section>
+  </div>
+</main>

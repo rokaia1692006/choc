@@ -1,16 +1,37 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { interval } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Component({ selector: 'app-login', imports: [ReactiveFormsModule], templateUrl: './login.html', styleUrl: './login.css' })
 export class Login {
   private fb = inject(FormBuilder);
   private auth = inject(AuthService);
   private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
   busy = signal(false);
   error = signal('');
+  lockoutSeconds = signal(0);
+  lockoutMessage = signal('');
+  lockoutCountdown = signal('');
   form = this.fb.nonNullable.group({ email: ['', [Validators.required, Validators.email]], password: ['', Validators.required] });
+
+  constructor() {
+    interval(1000).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      const remaining = this.lockoutSeconds();
+      if (remaining <= 0) return;
+      const next = remaining - 1;
+      this.lockoutSeconds.set(next);
+      this.lockoutCountdown.set(this.formatCountdown(next));
+      if (next === 0) {
+        this.error.set('');
+        this.lockoutMessage.set('');
+        this.lockoutCountdown.set('');
+      }
+    });
+  }
 
   submit() {
     if (this.form.invalid) return;
@@ -30,9 +51,16 @@ export class Login {
 ]),
       error: e => {
         this.busy.set(false);
-        this.error.set(e.status === 423
-          ? 'Account locked. Try again in 15 minutes.'
-          : e.status === 401
+        if (e.status === 423) {
+          const retryAfter = Number(e.error?.retryAfterSeconds ?? e.headers?.get('Retry-After'));
+          const seconds = Number.isFinite(retryAfter) && retryAfter > 0 ? Math.ceil(retryAfter) : 15 * 60;
+          this.lockoutSeconds.set(seconds);
+          this.lockoutMessage.set('Account locked. Try again in');
+          this.lockoutCountdown.set(this.formatCountdown(seconds));
+          this.error.set('');
+          return;
+        }
+        this.error.set(e.status === 401
             ? 'Email or password is wrong.'
             : e.status === 403
               ? 'The server blocked this sign-in request. Check the admin request header and CORS settings.'
@@ -45,5 +73,11 @@ export class Login {
                     : `Sign-in failed with an unexpected response (${e.status}).`);
       },
     });
+  }
+
+  private formatCountdown(totalSeconds: number): string {
+    const minutes = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
+    const seconds = (totalSeconds % 60).toString().padStart(2, '0');
+    return `${minutes}:${seconds}`;
   }
 }

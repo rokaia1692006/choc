@@ -1,6 +1,6 @@
 export interface OnlineCustomer {
   sessionId: string;
-  customerId: number;
+  customerId: string;
   name: string;
   email: string;
   phoneMasked: string;

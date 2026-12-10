@@ -3,6 +3,7 @@ import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Product, productTypes } from '../../../core/models/products';
 import { CartService } from '../../../core/services/cart';
 import { LanguageService } from '../../../core/services/language';
+import { CurrencyService } from '../../../core/services/currency';
 import { LanguagesPipe } from '../../pipes/languages-pipe';
 
 interface FlavourSelection {
@@ -21,6 +22,7 @@ export class VariantPicker implements OnInit, OnDestroy {
   @Input() product!: Product;
   @Output() close = new EventEmitter<void>();
 lang = inject(LanguageService);
+currency = inject(CurrencyService);
   private platformId = inject(PLATFORM_ID);
   private isBrowser = isPlatformBrowser(this.platformId);
 
@@ -56,6 +58,10 @@ lang = inject(LanguageService);
     if (this.product.mixedBox) return this.product.price;
     const v = this.selected();
     return this.product.price + (v ? v.priceModifier : 0);
+  }
+
+  formatPrice(amount: number): string {
+    return this.currency.format(amount);
   }
 
   get totalSelected() {

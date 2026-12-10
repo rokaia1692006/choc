@@ -4,7 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { API_URL } from '../api.config';
 import { StorefrontProduct } from '@contracts/product';
 import { CatalogService } from './catalog';
-
+import { Component, OnInit } from '@angular/core';
 describe('CatalogService', () => {
   let service: CatalogService;
   let http: HttpTestingController;
@@ -19,7 +19,7 @@ describe('CatalogService', () => {
 
   afterEach(() => http.verify());
 
-  it('keeps published products even when they are not sold individually', () => {
+  it('lists boxes only and does not expose standalone bonbons or bars', () => {
     const products = [
       product(1, 'bonbon', false, true),
       product(2, 'bar', true, false),
@@ -27,16 +27,15 @@ describe('CatalogService', () => {
     ];
 
     service.products().subscribe(result => {
-      expect(result.map(item => item.id)).toEqual([1, 2, 3]);
+      expect(result.map(item => item.id)).toEqual([3]);
     });
 
     http.expectOne(`${API_URL}/storefront/products`).flush(products);
   });
 
-  it('keeps featured products regardless of individual-sale flag', () => {
+  it('keeps only featured boxes', () => {
     service.featuredProducts().subscribe(result => {
-      expect(result.map(item => item.id)).toEqual([1]);
-      expect(result[0].featured).toBe(true);
+      expect(result.map(item => item.id)).toEqual([]);
     });
 
     http.expectOne(`${API_URL}/storefront/products`).flush([
@@ -63,7 +62,7 @@ function product(id: number, type: 'bonbon' | 'bar' | 'box', sellIndividually: b
     details: { en: '', ar: '' },
     imageUrl: '/uploads/product.jpg',
     galleryUrls: [],
-    categoryId: null,
+    categoryIds: [],
     badge: null,
     availability: { from: null, until: null },
     sku: '',
@@ -74,8 +73,11 @@ function product(id: number, type: 'bonbon' | 'bar' | 'box', sellIndividually: b
     allergens: [],
     price: 10,
     needsReprice: false,
+    productionBatchSize: 1,
+    productionDaysPerBatch: 1,
     box: null,
     inStock: true,
-    ingredientNames: []
+    ingredientNames: [],
+    cardCustomization: null
   } as StorefrontProduct;
 }

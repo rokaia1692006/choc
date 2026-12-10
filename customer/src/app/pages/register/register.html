@@ -2,7 +2,7 @@
   <div class="authcard">
 
     <div class="authheader">
-      <a routerLink="/" class="authlogo"></a>
+      <a routerLink="/" class="authlogo">Cocoa</a>
       <h1 class="authtitle">
         {{ step() === 'register' ? ('createAccount' | translate) : (lang.isArabic() ? 'تأكيد البريد الإلكتروني' : 'Verify Email') }}
       </h1>
@@ -15,14 +15,14 @@
     </div>
 
     @if (error()) {
-      <div class="autherror">{{ error() }}</div>
+      <app-error [message]="error()"/>
     }
     @if (success()) {
-      <div class="authsuccess">{{ success() }}</div>
+      <app-error type="success" [message]="success()" />
     }
 
     @if (step() === 'register') {
-      <form class="authform" (ngSubmit)="submitRegistration()">
+      <form class="authform" #f="ngForm" (ngSubmit)="submitRegistration(f)">
 
         <div class="formgroup">
           <label>{{ 'fullName' | translate }} <span class="required">*</span></label>
@@ -91,12 +91,12 @@
         <div class="formrow">
           <div class="formgroup">
             <label>{{ 'city' | translate }} <span class="required">*</span></label>
-            <input 
-              type="text" 
-              [placeholder]="lang.isArabic() ? 'المدينة' : 'City'" 
-              [(ngModel)]="form.city" 
-              name="city" 
-              required />
+          <select [(ngModel)]="form.city" name="city" required>
+            <option value="" disabled>{{ lang.isArabic() ? 'اختر المدينة' : 'Select city' }}</option>
+            @for (c of cities(); track c.id) {
+              <option [value]="c.name.en">{{ lang.isArabic() ? (c.name.ar || c.name.en) : c.name.en }}</option>
+            }
+          </select>
           </div>
           <div class="formgroup">
             <label>{{ 'apartment' | translate }}</label>
@@ -106,10 +106,11 @@
               [(ngModel)]="form.apartment" 
               name="apartment" />
           </div>
+
         </div>
 
+       
         <app-captcha (solved)="onCaptchaSolved($event)" (expired)="onCaptchaExpired()" />
-
         <button type="submit" class="authbtn" [disabled]="loading()">
           {{ loading() ? (lang.isArabic() ? 'جاري تسجيل البيانات...' : 'Submitting...') : (lang.t()['register']) }}
         </button>
@@ -148,7 +149,7 @@
 
     <p class="authswitch">
       {{ 'haveAccount' | translate }}
-      <a routerLink="/login">{{ 'login' | translate }}</a>
+      <a [routerLink]="['/login']" [queryParams]="redirectUrl ? { returnUrl: redirectUrl } : null">{{ 'login' | translate }}</a>
     </p>
 
   </div>

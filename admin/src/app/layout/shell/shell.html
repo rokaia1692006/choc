@@ -1,6 +1,6 @@
 <div class="shell">
   <aside>
-    <h1>Choc admin</h1>
+    <img class="brand-logo" src="/logo-nav.webp" alt="Cocoa fine chocolate" />
     <nav>
             <!-- { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       { path: 'products', loadComponent: () => import('./pages/products/product-list/product-list').then(m => m.ProductList) },
@@ -11,16 +11,22 @@
       {path: 'ingredient', loadComponent: () => import('./pages/ingredients/ingredients').then(m => m.IngredientsPage) },
       {path: 'customers', loadComponent: () => import('./pages/customers/customers').then(m => m.CustomersPage) },
       {path: 'build',loadComponent: () => import('./pages/products/product').then(m => m.ProductPage) }, -->
-      <a routerLink="/products" routerLinkActive="on">Products</a>
-      <a routerLink="/orders" routerLinkActive="on">Orders</a>
-      <a routerLink="/dashboard" routerLinkActive="on">Dashboard</a>
-      <a routerLink="/ingredient" routerLinkActive="on">Ingredient</a>
-      <a routerLink="/customers" routerLinkActive="on">Customers</a>
-      @if (auth.user()?.role === 'Admin') {
-        <a routerLink="/staff" routerLinkActive="on">Staff</a>
+      
+      @if (auth.user()?.role !== 'DeliveryStaff') {
+        <a routerLink="/dashboard" routerLinkActive="on">Dashboard</a>
+        <a routerLink="/customers" routerLinkActive="on">Customers</a>
+        <a routerLink="/products" routerLinkActive="on">Products</a>
+        <a routerLink="/ingredient" routerLinkActive="on">Ingredient</a>
+        <a routerLink="/build" routerLinkActive="on">Build bonbon / bar</a>
+        <a routerLink="/built-products" routerLinkActive="on">Built products</a>
+        <a routerLink="/categories" routerLinkActive="on">Categories</a>
+        <a routerLink="/settings" routerLinkActive="on">Delivery settings</a>
+        @if (auth.user()?.role === 'Admin') {
+          <a routerLink="/staff" routerLinkActive="on">Staff & access</a>
+          <a routerLink="/card-customizations" routerLinkActive="on">Product card designs</a>
+        }
       }
-      <a routerLink="/build" routerLinkActive="on">Build bonbon / bar</a>
-  
+      <a routerLink="/orders" routerLinkActive="on">Orders</a>
 
     </nav>
     <div class="who">

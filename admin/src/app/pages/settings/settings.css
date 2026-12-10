@@ -1,0 +1,45 @@
+.settings-page { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem; }
+section { border: 1px solid #e5e7eb; border-radius: 8px; padding: 1.25rem; margin-bottom: 1rem; }
+h1, h2 { margin-top: 0; }
+label { display: flex; flex-direction: column; gap: 0.4rem; margin: 0.75rem 0; }
+input { border: 1px solid #d1d5db; border-radius: 5px; padding: 0.65rem; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.save { border: 0; border-radius: 6px; background: #292524; color: white; padding: 0.75rem 1rem; cursor: pointer; }
+.error { color: #b91c1c; }.success { color: #15803d; }.hint { color: #6b7280; font-size: 0.85rem; }
+.address-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; }
+.address-search button { border: 0; border-radius: 5px; background: #b45309; color: white; padding: 0 1rem; cursor: pointer; }
+.origin-map-wrap { margin-top: 0.75rem; }
+.selected-origin { padding: 0.75rem 1rem; margin-bottom: 0.75rem; border: 1px solid #d97706; border-radius: 8px; background: #fffbeb; }
+.selected-origin strong { display: block; margin-bottom: 0.25rem; }
+.selected-origin p { margin: 0; color: #292524; }
+.origin-map { width: 100%; height: 280px; border: 1px solid #d1d5db; border-radius: 8px; }
+.settings-tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+.settings-tabs button { border: 1px solid #d1d5db; border-radius: 999px; background: white; color: #57534e; padding: 0.6rem 1rem; cursor: pointer; }
+.settings-tabs button.active { border-color: #292524; background: #292524; color: white; }
+.city-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem 1rem; align-items: end; margin-bottom: 1.25rem; }
+.city-row { display: grid; grid-template-columns: 1.2fr 1fr 0.7fr 0.8fr 0.7fr auto auto; gap: 0.5rem; align-items: center; border-top: 1px solid #e7e5e4; padding: 0.75rem 0; }
+.city-row input { min-width: 0; }
+.check-row { flex-direction: row !important; align-items: center; }
+.delete { border: 1px solid #dc2626; border-radius: 6px; background: white; color: #dc2626; padding: 0.65rem 0.8rem; cursor: pointer; }
+.city-selection { margin-bottom: 1rem; }
+.city-map { width: 100%; height: 300px; border: 1px solid #d1d5db; border-radius: 8px; margin-bottom: 0.75rem; }
+.settings-page { color: var(--color-text); font-family: var(--font-body); }
+.settings-page section { border-color: var(--cacao-warm-taupe); background: var(--cacao-milk); }
+.settings-page label { color: var(--cacao-ganache); }
+.settings-page input { border-color: var(--cacao-warm-taupe); background: var(--cacao-milk); color: var(--cacao-cacao-nib); font: inherit; }
+.settings-page input:focus-visible, .settings-tabs button:focus-visible, .settings-page button:focus-visible { outline: 2px solid var(--cacao-bronze); outline-offset: 2px; }
+.settings-page input:disabled { background: var(--cacao-cocoa-butter); color: var(--cacao-warm-taupe); cursor: not-allowed; }
+.save, .settings-tabs button.active { background: var(--cacao-cacao-nib); color: var(--cacao-milk); }
+.settings-tabs button { border-color: var(--cacao-warm-taupe); background: var(--cacao-milk); color: var(--cacao-ganache); border-radius: 4px; }
+.settings-tabs button.active { border-color: var(--cacao-cacao-nib); }
+.selected-origin { border-color: var(--cacao-gold-leaf); background: var(--cacao-cocoa-butter); }
+.selected-origin p, .hint { color: var(--cacao-ganache); }
+.origin-map, .city-map { border-color: var(--cacao-warm-taupe); border-radius: 4px; }
+.city-row { border-color: var(--cacao-cocoa-butter); }
+.delete { border-color: var(--cacao-bronze); color: var(--cacao-bronze); border-radius: 4px; }
+.error { color: #9B3832; }
+.success { color: #4F6A42; }
+.city-grid .check-row, .city-row .check-row { flex-direction: row; align-items: center; gap: 0.45rem; }
+.settings-page input[type="checkbox"] { width: 1rem; height: 1rem; padding: 0; accent-color: var(--cacao-bronze); }
+@media (max-width: 900px) { .city-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }

@@ -3,14 +3,14 @@
     
   
     <div class="ordersheader">
-      <a routerLink="/" class="orderslogo">Bonbon Boutique</a>
+      <a routerLink="/" class="orderslogo">Cocoa</a>
       <h1 class="orderstitle">
         {{ lang.isArabic() ? 'تفاصيل الإيصال' : 'Your Receipt' }}
       </h1>
     </div>
 
     @if (errorMessage()) {
-      <div class="ordererror">{{ errorMessage() }}</div>
+      <app-error [message]="errorMessage()" />
       <div class="emptyorders">
         <a routerLink="/shop" class="shopbtn">{{ 'startShopping' | translate }}</a>
       </div>
@@ -29,18 +29,22 @@
 
    
         <div class="orderitems">
-          @for (item of order()!.items; track item.productId) {
-            <div class="orderitem">
-              <img [src]="item.image" [alt]="item.name" class="orderitemimg" />
-              <div class="orderiteminfo">
-                <p class="orderitemname">{{ displayItemName(item) }}</p>
-                @if (item.variant) {
-                  <p class="orderitemvariant">{{ item.variant }}</p>
-                }
-                <p class="orderitemmeta">x{{ item.quantity }} · {{ item.price * item.quantity | currency }}</p>
-              </div>
-            </div>
+         @for (item of order()!.lines; track $index) {
+  <div class="receiptitem">
+    <img [src]="item.imageUrl" [alt]="localize(item.name)" />
+    <div>
+      <p>{{ localize(item.name) }}</p>
+      @if (item.selection.length) {
+        <p>
+          @for (s of item.selection; track s.bonbonId; let last = $last) {
+            {{ s.pieces }}× {{ localize(s.name) }}{{ last ? '' : ', ' }}
           }
+        </p>
+      }
+      <p>x{{ item.quantity }} · {{ item.unitPrice * item.quantity | currency }}</p>
+    </div>
+  </div>
+}
         </div>
 
      

@@ -1,0 +1,12 @@
+
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { apiInterceptor } from './interceptors/api.interceptors';
+type RuntimeConfig = typeof globalThis & { CHOOC_API_URL?: string };
+
+const browserLocation = typeof location === 'undefined' ? null : location;
+const sameOriginApi = browserLocation ? `${browserLocation.origin}/api` : 'http://localhost:5297/api';
+
+export const API_URL = (globalThis as RuntimeConfig).CHOOC_API_URL ?? sameOriginApi;
+providers: [
+provideHttpClient(withInterceptors([apiInterceptor])),
+]

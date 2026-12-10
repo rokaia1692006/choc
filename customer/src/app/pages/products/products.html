@@ -41,7 +41,7 @@
 
 
   @if (error()) {
-    <div class="empty-state"><p>{{ error() }}</p></div>
+    <app-error [message]="error()" />
   } @else if (loading()) {
     <div class="empty-state"><p>{{ 'loading' | translate }}</p></div>
   } @else {

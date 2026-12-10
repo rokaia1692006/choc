@@ -58,7 +58,7 @@
                 </span>
               } @else if (s.variant.priceModifier !== 0) {
                 <p class="vp-modifier">
-                  +{{ lang.isArabic() ? '' : 'EGP ' }}{{ s.variant.priceModifier }} {{ lang.isArabic() ? 'جنيه ' : '' }}{{ lang.t().perPiece }}
+                  +{{ formatPrice(s.variant.priceModifier) }} {{ lang.t().perPiece }}
                 </p>
               }
               @if (!s.variant.available) {
@@ -98,7 +98,7 @@
 
           <p class="vp-variant-name">{{ lang.isArabic() && variant.labelAr ? variant.labelAr : variant.label }}</p>
           @if (variant.priceModifier !== 0) {
-            <p class="vp-modifier">+{{ lang.isArabic() ? '' : 'EGP ' }}{{ variant.priceModifier }}{{ lang.isArabic() ? ' جنيه' : '' }}</p>
+            <p class="vp-modifier">+{{ formatPrice(variant.priceModifier) }}</p>
           }
           @if (!variant.available) {
             <span class="vp-unavailable">{{ lang.t().outOfStockText }}</span>
@@ -131,7 +131,7 @@
               @case ('white') { {{ lang.t().descWhite }} }
             }
           </p>
-          <p class="vp-price">{{ lang.isArabic() ? '' : 'EGP ' }}{{ finalPrice }}{{ lang.isArabic() ? ' جنيه' : '' }}</p>
+          <p class="vp-price">{{ formatPrice(finalPrice) }}</p>
         </div>
       </div>
     }
@@ -142,15 +142,15 @@
     (click)="addToCart()">
     @if (product.mixedBox) {
       @if (isBoxComplete) {
-        {{ lang.t().addBoxToCart }} {{ product.price }} {{ lang.isArabic() ? '' : '' }}
+        {{ lang.t().addBoxToCart }} {{ formatPrice(product.price) }}
       } @else {
         {{ lang.isArabic() ? 'اختر ' + remaining + ' قطع إضافية للمتابعة' : 'Select ' + remaining + ' more pieces' }}
       }
     } @else {
       @if (selected()) {
         {{ lang.isArabic() 
-          ? 'أضف قالب ' + (selected()!.labelAr || selected()!.label) + ' للسلة — ' + finalPrice + ' جنيه'
-          : 'Add ' + selected()!.label + ' Bar to Cart — EGP ' + finalPrice 
+          ? 'أضف قالب ' + (selected()!.labelAr || selected()!.label) + ' للسلة — ' + formatPrice(finalPrice)
+          : 'Add ' + selected()!.label + ' Bar to Cart — ' + formatPrice(finalPrice)
         }}
       } @else {
         {{ lang.t().selectFlavourContinue }}

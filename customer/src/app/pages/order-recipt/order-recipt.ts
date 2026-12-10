@@ -7,11 +7,13 @@ import { CurrencyService } from '../../core/services/currency';
 import { LanguageService } from '../../core/services/language';
 import { LanguagesPipe } from '../../shared/pipes/languages-pipe';
 import { CurrencyPipe } from '../../shared/pipes/currency-pipe';
+import { LocalizedText, pick } from '@contracts/Localized';
+import { Error } from 'src/app/shared/components/error/error';
 
 @Component({
   selector: 'app-order-receipt',
   standalone: true,
-  imports: [CommonModule, RouterModule, LanguagesPipe, CurrencyPipe],
+  imports: [CommonModule, RouterModule, LanguagesPipe, CurrencyPipe,Error],
   templateUrl: './order-recipt.html',
   styleUrl: './order-recipt.css',
 })
@@ -34,7 +36,9 @@ export class OrderRecipt implements OnInit {
       this.errorMessage.set('Invalid receipt access token or link.');
     }
   }
-
+localize(text: LocalizedText | undefined): string {
+  return pick(text, this.lang.isArabic() ? 'ar' : 'en');
+}
   loadReceipt(id: string, phone: string) {
     this.orderService.getReceipt(id, phone).subscribe({
       next: order => this.order.set(order),

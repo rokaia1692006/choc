@@ -40,7 +40,9 @@ export class CurrencyService {
   format(egpAmount: number): string {
     const c = this.current();
     const converted = egpAmount * c.rate;
-    const formatted = converted % 1 === 0
+    const formatted = c.code === 'EGP'
+      ? converted.toFixed(0)
+      : converted % 1 === 0
       ? converted.toFixed(0)
       : converted.toFixed(2);
     return `${c.symbol} ${formatted}`;

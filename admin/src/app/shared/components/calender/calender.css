@@ -4,8 +4,10 @@
   justify-content: space-between;
   margin-bottom: 0.5rem;
 }
+.head strong { font-family: var(--font-headline-en); font-size: 1.15rem; font-weight: 500; color: var(--cacao-cacao-nib); }
 .nav {
   font-size: 0.875rem;
+  color: var(--cacao-bronze);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -16,28 +18,29 @@
 }
 .names {
   font-size: 0.75rem;
-  color: #78716c;
+  color: var(--cacao-ganache);
   text-align: center;
   padding-bottom: 0.25rem;
 }
 .days {
   gap: 1px;
-  background: #d6d3d1;
-  border: 1px solid #d6d3d1;
+  background: var(--cacao-warm-taupe);
+  border: 1px solid var(--cacao-warm-taupe);
 }
 
-.blank { background: #fafaf9; }
+.blank { background: var(--cacao-cocoa-butter); }
 .day {
   height: 2.5rem;
-  background: #fff;
+  background: var(--cacao-milk);
+  color: var(--cacao-cacao-nib);
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
-.day:hover:not(:disabled) { background: #f5f5f4; }
-.day:focus-visible { outline: 2px solid #1c1917; outline-offset: -2px; }
-.day:disabled { color: #a8a29e; background: #fafaf9; cursor: default; }
+.day:hover:not(:disabled) { background: var(--cacao-cocoa-butter); }
+.day:focus-visible { outline: 2px solid var(--cacao-bronze); outline-offset: -2px; }
+.day:disabled { color: var(--cacao-warm-taupe); background: var(--cacao-cocoa-butter); cursor: default; }
 .day.today { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .day.closed {
-  background: repeating-linear-gradient(135deg, #e7e5e4 0 3px, #fff 3px 7px);
+  background: repeating-linear-gradient(135deg, #E7DED0 0 3px, #FAF7F3 3px 7px);
   text-decoration: line-through;
 }

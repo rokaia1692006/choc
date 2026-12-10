@@ -137,10 +137,18 @@ summary {
 }
 
 .b-paid,
-.b-delivered {
+.b-delivered,
+.b-done {
 	border-color: #9ebc87;
 	background: #e7f0dc;
 	color: #35512d;
+}
+
+.b-out_for_delivery,
+.b-accepted {
+	border-color: #9ab8c5;
+	background: #e5f0f3;
+	color: #315461;
 }
 
 .b-pending,
@@ -172,6 +180,55 @@ summary {
 	color: #8b382e;
 }
 
+.clickable-row { cursor: pointer; }
+.clickable-row:hover td { background: #fafaf9; }
+.details-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(0 0 0 / 55%);
+}
+.details-modal {
+  width: min(760px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  padding: 1.25rem;
+  box-shadow: 0 20px 60px rgb(0 0 0 / 35%);
+}
+.details-header { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--color-border); }
+.details-header p { margin: 0; color: var(--color-text-muted); }
+.details-header h2 { margin: 0.25rem 0 1rem; }
+.details-close { width: 36px; height: 36px; border: 0; background: transparent; font-size: 1.8rem; cursor: pointer; }
+.details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin: 1rem 0; }
+.details-grid p { margin: 0.45rem 0; }
+.details-line { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--color-border); padding: 0.65rem 0; }
+.details-notes { margin-top: 1rem; padding: 0.75rem; background: var(--color-bg); border-radius: 6px; }
+.details-notes p { margin-bottom: 0; }
+.map-action { display: inline-block; margin-top: 0.75rem; color: var(--color-gold-dark); font-weight: 700; }
+.choice-line { display: block; margin: 0.25rem 0 0 1rem; color: var(--color-text-muted); }
+.print-action, .print-icon { border: 1px solid var(--cacao-bronze); border-radius: 4px; background: var(--cacao-cacao-nib); color: var(--cacao-milk); padding: 0.55rem 0.8rem; font: inherit; cursor: pointer; }
+.print-icon { background: transparent; color: var(--cacao-bronze); padding: 0.35rem 0.55rem; }
+.delete-order { border: 1px solid #9b3832; border-radius: 3px; background: transparent; color: #9b3832; padding: 0.35rem 0.55rem; font: inherit; cursor: pointer; }
+.delete-order:hover { background: #9b3832; color: #fff; }
+.print-action:hover, .print-icon:hover { background: var(--cacao-bronze); color: white; }
+.print-action:disabled, .print-icon:disabled { opacity: .55; cursor: not-allowed; }
+.orders-pagination { display: flex; justify-content: center; align-items: center; gap: 1rem; padding: 1rem 0; color: var(--color-text-muted); font-size: .85rem; }
+.print-layout { display: none; }
+.print-card { min-width: 0; border: 1px solid #8B8178; padding: 0.6rem; color: #241812; background: white; font: 9pt/1.35 Arial, sans-serif; break-inside: avoid; }
+.print-card p { margin: 0.25rem 0; overflow-wrap: anywhere; }
+.print-card-header { display: flex; justify-content: space-between; gap: 0.5rem; border-bottom: 1px solid #A39283; padding-bottom: 0.35rem; font-size: 11pt; }
+.print-contact { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; margin-top: 0.45rem; }
+.print-contact a { color: inherit; text-decoration: none; }
+.print-items { margin-top: 0.45rem; border-top: 1px solid #D5CCC3; padding-top: 0.35rem; }
+.print-item { display: grid; grid-template-columns: 1fr; margin-top: 0.25rem; }
+.print-item small { padding-left: 0.6rem; }
+.print-notes { border-top: 1px dashed #A39283; padding-top: 0.35rem; }
 @media (max-width: 600px) {
 	.orders-page {
 		padding: 1rem;
@@ -188,4 +245,16 @@ summary {
 	.filter-control {
 		min-width: 125px;
 	}
+}
+@media (max-width: 700px) { .details-grid { grid-template-columns: 1fr; } }
+@media print {
+	@page { size: A4; margin: 10mm; }
+	body * { visibility: hidden !important; }
+	.print-layout, .print-layout * { visibility: visible !important; }
+	.print-layout { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr; gap: 4mm; width: 100%; color: #241812; background: white; }
+	.print-layout.print-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+	.print-layout.print-single .print-card { min-height: 120mm; padding: 10mm; font-size: 12pt; line-height: 1.5; }
+	.print-layout.print-single .print-card-header { font-size: 16pt; }
+	.print-layout.print-single .print-item { margin-top: 0.5rem; }
+	.orders-page { max-width: none; margin: 0; padding: 0; }
 }

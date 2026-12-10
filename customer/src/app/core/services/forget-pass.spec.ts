@@ -1,16 +1,29 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { AuthService } from './auth';
+import { LanguageService } from './language';
+import { ForgetPassPage } from '../../pages/forget-pass-page/forget-pass-page';
 
-import { ForgetPass } from './forget-pass';
+describe('ForgetPassPage', () => {
+  let component: ForgetPassPage;
+  let fixture: ComponentFixture<ForgetPassPage>;
 
-describe('ForgetPass', () => {
-  let service: ForgetPass;
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [ForgetPassPage],
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: {} },
+        { provide: LanguageService, useValue: { isArabic: () => false } },
+      ],
+    }).compileComponents();
 
-  beforeEach(() => {
-    TestBed.configureTestingModule({});
-    service = TestBed.inject(ForgetPass);
+    fixture = TestBed.createComponent(ForgetPassPage);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
   });
 
-  it('should be created', () => {
-    expect(service).toBeTruthy();
+  it('should create', () => {
+    expect(component).toBeTruthy();
   });
 });

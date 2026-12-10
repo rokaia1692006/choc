@@ -1,38 +1,61 @@
+@import url('https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600&family=Amiri:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap');
 @import 'tailwindcss';
 @import '@angular/material/prebuilt-themes/deeppurple-amber.css';
+@import 'leaflet/dist/leaflet.css';
 
-@variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where(.dark, .dark *));
 
 
 :root {
-  --color-gold:           #d4a017;
-  --color-gold-light:     #f0c84a;
-  --color-gold-dark:      #8a6200;
-  --color-bg:             #fef5dc;
-  --color-bg-secondary:   #925a34;
-  --color-surface:        #fffdf5;
-  --color-border:         #c8a96a;
-  --color-text:           #2C1A0E;
-  --color-text-secondary: #fef5dc;
-  --color-text-muted:     #7a5c3a;
-  --color-accent:         #8a6200;
-  --color-accent-hover:   #5c4100;
+  --cacao-cacao-nib: #241812;
+  --cacao-ganache: #5B4A3E;
+  --cacao-warm-taupe: #A39283;
+  --cacao-bronze: #94693F;
+  --cacao-gold-leaf: #C9A76B;
+  --cacao-cocoa-butter: #F2EBE3;
+  --cacao-milk: #FAF7F3;
+  --color-gold: var(--cacao-gold-leaf);
+  --color-gold-light: #D9C08F;
+  --color-gold-dark: var(--cacao-bronze);
+  --color-bg: var(--cacao-milk);
+  --color-bg-secondary: var(--cacao-ganache);
+  --color-surface: var(--cacao-cocoa-butter);
+  --color-border: var(--cacao-warm-taupe);
+  --color-text: var(--cacao-cacao-nib);
+  --color-text-secondary: var(--cacao-cocoa-butter);
+  --color-text-muted: var(--cacao-ganache);
+  --color-accent: var(--cacao-bronze);
+  --color-accent-hover: var(--cacao-ganache);
+  --font-headline-en: 'Cormorant Garamond', Georgia, serif;
+  --font-headline-ar: 'Amiri', serif;
+  --font-body: 'Alexandria', system-ui, sans-serif;
+  --color-stone-50: #FAF7F3;
+  --color-stone-100: #F2EBE3;
+  --color-stone-200: #E7DED0;
+  --color-stone-300: #A39283;
+  --color-stone-400: #A39283;
+  --color-stone-500: #5B4A3E;
+  --color-stone-600: #5B4A3E;
+  --color-stone-700: #3B2A24;
+  --color-stone-800: #3B2A24;
+  --color-stone-900: #241812;
+  --color-stone-950: #241812;
   --colorScheme:          light;
 }
 
 :root.dark {
-  --color-gold:           #ffd000;
-  --color-gold-light:     #ffedb7;
-  --color-gold-dark:      #ffb300;
-  --color-bg:             #0A0A0A;
-  --color-bg-secondary:   #100700;
-  --color-surface:        #1A1A1A;
-  --color-border:         #3a3028;
-  --color-text:           #FAF3E0;
-  --color-text-secondary: #ffeca0;
-  --color-text-muted:     #b8976a;
-  --color-accent:         #e7b223;
-  --color-accent-hover:   #a99b00;
+  --color-gold: #C9A76B;
+  --color-gold-light: #D9C08F;
+  --color-gold-dark: #94693F;
+  --color-bg: #241812;
+  --color-bg-secondary: #3B2A24;
+  --color-surface: #3B2A24;
+  --color-border: #5B4A3E;
+  --color-text: #FAF7F3;
+  --color-text-secondary: #F2EBE3;
+  --color-text-muted: #A39283;
+  --color-accent: #C9A76B;
+  --color-accent-hover: #D9C08F;
   --colorScheme:          dark;
 }
 
@@ -56,9 +79,12 @@ html[lang="ar"] {
 body {
   color: var(--color-text);
   background-color: var(--color-bg);
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-body);
   line-height: 1.6;
 }
+
+h1, h2, h3 { font-family: var(--font-headline-en); font-weight: 400; }
+:lang(ar) h1, :lang(ar) h2, :lang(ar) h3 { font-family: var(--font-headline-ar); }
 
 
 router-outlet + * {
@@ -121,8 +147,8 @@ router-outlet + * {
   border-left: none !important;
   border-right: none !important;
 }/* append to admin/src/styles.css */
-:root{--cocoa:#3b2418;--cocoa2:#5a3a2a;--berry:#a3264b;--paper:#f7f4f2;--line:#e6dfdb}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--paper);color:#2a1a12}
+:root{--cocoa:var(--cacao-cacao-nib);--cocoa2:var(--cacao-ganache);--berry:var(--cacao-bronze);--paper:var(--cacao-milk);--line:var(--cacao-warm-taupe)}
+body{margin:0;font-family:var(--font-body);background:var(--paper);color:var(--cacao-cacao-nib)}
 .btn{border:1px solid var(--line);background:#fff;border-radius:6px;padding:.5rem .9rem;cursor:pointer;font:inherit}
 .btn:focus-visible,.input:focus-visible{outline:2px solid var(--berry);outline-offset:2px}
 .btn-primary{background:var(--berry);border-color:var(--berry);color:#fff}

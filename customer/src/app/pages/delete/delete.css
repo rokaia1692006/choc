@@ -1,0 +1,101 @@
+.delete-page {
+  min-height: 100vh;
+  background: var(--color-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+}
+
+.delete_card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  padding: 3rem;
+  width: 100%;
+  max-width: 800px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.title {
+  font-family: Georgia, serif;
+  font-size: 36px;
+  font-weight: 400;
+  color: var(--color-text);
+  margin: 0;
+}
+
+.delete-text {
+  font-size: 16px;
+  color: var(--color-text-muted);
+  letter-spacing: 0.06em;
+  line-height: 1.7;
+  margin: 0;
+}
+
+.delete_button {
+  width: 100%;
+  background: transparent;
+  color: #c0392b;
+  border: 1px solid rgba(192, 57, 43, 0.5);
+  padding: 13px;
+  font-size: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  margin-top: 0.5rem;
+}
+
+.delete_button:hover:not(:disabled) {
+  background: #c0392b;
+  border-color: #c0392b;
+  color: #fff;
+}
+
+.delete__button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+
+.delete_cancel {
+  width: 100%;
+  background: var(--color-text);
+  color: var(--color-bg);
+  border: none;
+  padding: 13px;
+  font-size: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.delete__cancel:hover {
+  background: var(--color-gold);
+  color: #0A0A0A;
+}
+.in {
+  width: 100%;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  padding: 10px 14px;
+  font-size: 18px;
+  text-align: center;
+  letter-spacing: 0.4em;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.in:focus {
+  border-color: var(--color-gold);
+}
+
+.in::placeholder {
+  color: var(--color-text-muted);
+  letter-spacing: 0.4em;
+}

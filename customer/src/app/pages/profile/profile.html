@@ -11,13 +11,11 @@
       <div class="cardheader">
         <h3 class="cardtitle">Personal Details</h3>
         @if (!editing()) {
-          <button class="editbtn" (click)="editing.set(true)">Edit</button>
+          <button class="editbtn" type="button" (click)="beginEditing()">Edit</button>
         }
       </div>
       @if (error()) {
-        <div class="errormsg" style="color: red; margin-bottom: 15px; font-weight: bold;">
-          {{ error() }}
-        </div>
+        <app-error [message]="error()" />
       }
 
       @if (saved()) {
@@ -74,7 +72,7 @@
         @if (editing()) {
           <div class="formactions">
             <button type="submit" class="savebtn">Save Changes</button>
-            <button type="button" class="cancelbtn" (click)="editing.set(false); error.set(null)">Cancel</button>
+            <button type="button" class="cancelbtn" (click)="cancelEditing()">Cancel</button>
           </div>
         }
       </form>
@@ -88,6 +86,7 @@
         </div>
 
         <button class="logoutbtn" (click)="logout()">Sign Out</button>
+        <button class="logoutbtn" (click)="Delete()">Delete account</button>
       </div>
     </div>
 

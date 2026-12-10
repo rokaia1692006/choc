@@ -1,11 +1,13 @@
-import { Component, Input } from '@angular/core';
+import { Component, ElementRef, HostListener, Input, OnChanges, SimpleChanges, ViewChild, effect, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { Router } from '@angular/router';
-import { Product } from '../../../core/models/products';
+import { cardCustomizationDocument } from '@contracts/card-customization';
+import { Product, isProductAvailableNow, productAvailabilityMessage } from '../../../core/models/products';
 import { CartService } from '../../../core/services/cart';
 import { CurrencyService } from '../../../core/services/currency';
-import {inject} from '@angular/core';
 import { LanguageService ,Translations} from '../../../core/services/language';
+import { ThemeService } from '../../../core/services/themechange';
 import { CurrencyPipe } from '../../pipes/currency-pipe';
 import { LanguagesPipe } from '../../pipes/languages-pipe';
 @Component({
@@ -15,11 +17,75 @@ import { LanguagesPipe } from '../../pipes/languages-pipe';
   templateUrl: './product-cards.html',
   styleUrl: './product-cards.css'
 })
-export class ProductCards {
+export class ProductCards implements OnChanges {
   @Input() product!: Product;
+  @ViewChild('customizationFrame') private customizationFrame?: ElementRef<HTMLIFrameElement>;
+  private sanitizer = inject(DomSanitizer);
+  private customizationPreviewKey: string | null = null;
+  cardCustomizationPreview: SafeHtml | null = null;
 currency = inject(CurrencyService);
 lang = inject(LanguageService);
-  constructor(private cart: CartService, private router: Router) {}
+theme = inject(ThemeService);
+  constructor(private cart: CartService, private router: Router) {
+    effect(() => {
+      this.currency.current();
+      this.lang.current();
+      this.theme.isDark();
+      this.cart.cartItems();
+      if (this.product) this.refreshCardCustomizationPreview();
+    });
+  }
+
+  get isAvailable(): boolean {
+    return isProductAvailableNow(this.product);
+  }
+
+  get availabilityMessage(): string | null {
+    return productAvailabilityMessage(this.product, this.lang.isArabic());
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['product']) this.refreshCardCustomizationPreview();
+  }
+
+  private refreshCardCustomizationPreview(): void {
+    const customization = this.product.cardCustomization;
+    if (!customization?.isActive) {
+      if (this.cardCustomizationPreview !== null) this.cardCustomizationPreview = null;
+      this.customizationPreviewKey = null;
+      return;
+    }
+    const values = {
+      image: this.product.image,
+      name: this.displayName,
+      description: this.displayDescription,
+      price: this.currency.format(this.product.price),
+      badge: this.displayBadge,
+      button: this.isAvailable
+        ? (this.product.variants?.length || this.product.mixedBox ? this.lang.t().chooseFlavour : this.lang.t().addToCart)
+        : (this.lang.isArabic() ? 'غير متاح' : 'Unavailable'),
+      addLabel: this.lang.t().addToCart,
+      removeLabel: this.lang.t().remove,
+      buttonDisabled: !this.isAvailable,
+      quantity: this.matchingCartQuantity,
+      isDark: this.theme.isDark(),
+    };
+    const previewKey = JSON.stringify([this.product.id, customization, values]);
+    if (previewKey === this.customizationPreviewKey) return;
+
+    const document = cardCustomizationDocument(customization, values);
+    this.customizationPreviewKey = previewKey;
+    this.cardCustomizationPreview = this.sanitizer.bypassSecurityTrustHtml(document);
+  }
+
+  @HostListener('window:message', ['$event'])
+  handleCardAction(event: MessageEvent): void {
+    if (event.source !== this.customizationFrame?.nativeElement.contentWindow) return;
+    if (event.data?.type !== 'choc-card-action') return;
+    if (event.data.action === 'add') this.onAddClick();
+    if (event.data.action === 'remove') this.remove();
+    if (event.data.action === 'open') this.openProduct();
+  }
 
   get matchingCartQuantity(): number {
     const englishName = this.product.name;
@@ -43,6 +109,7 @@ lang = inject(LanguageService);
   }
 
   onAddClick() {
+    if (!this.isAvailable) return;
     if (this.product.variants?.length || this.product.mixedBox) {
       this.openProduct();
     } else {

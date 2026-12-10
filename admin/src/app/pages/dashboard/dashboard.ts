@@ -8,7 +8,7 @@ import { LineChart } from '../../shared/components/line-chart/line-chart';
 import { Calender } from '../../shared/components/calender/calender';
 import { MoneyPipe } from '../../shared/pipes/money-pipe';
 import { DateRange } from '../../shared/utils/dates';
-
+import { CityManager } from './city.manager/city.manager';
 const NAMES: Record<Period, string> = {
   day: 'Today',
   week: 'This week',
@@ -18,7 +18,7 @@ const NAMES: Record<Period, string> = {
 
 @Component({
   selector: 'app-dashboard',
-  imports: [FormsModule, ErrorLine, LineChart, Calender, MoneyPipe],
+  imports: [FormsModule, ErrorLine, LineChart,  MoneyPipe],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
@@ -34,6 +34,10 @@ export class DashboardPage implements OnInit {
   error = signal('');
   note = signal('');
   dailyLimit = 0;
+  dailyProductionLimit = 100;
+  acceptingOrders = true;
+  leadTimeDays = 1;
+  openWeekdays = [0, 1, 2, 3, 4, 6];
 
   labels = computed(() => this.series().map(p => p.label));
   sales = computed(() => this.series().map(p => p.sales));
@@ -45,7 +49,13 @@ export class DashboardPage implements OnInit {
       error: () => this.error.set('Could not load the sales figures. Reload the page.'),
     });
     this.schedule.settings().subscribe({
-      next: s => (this.dailyLimit = s.dailyOrderLimit),
+      next: s => {
+        this.dailyLimit = s.dailyOrderLimit;
+        this.dailyProductionLimit = s.dailyProductionUnitLimit;
+        this.acceptingOrders = s.acceptingOrders;
+        this.leadTimeDays = s.leadTimeDays;
+        this.openWeekdays = s.openWeekdays;
+      },
       error: () => this.error.set('Could not load the order limit.'),
     });
     this.setPeriod('month');
@@ -81,8 +91,11 @@ export class DashboardPage implements OnInit {
 
   toggleDay(iso: string) {
     const close = !this.closed().has(iso);
+    this.error.set('');
+    this.note.set('');
     this.mark(iso, close);
     this.schedule.setClosed(iso, close).subscribe({
+      next: () => this.note.set(close ? `Closed ${iso} for delivery.` : `Reopened ${iso} for delivery.`),
       error: () => {
         this.mark(iso, !close);
         this.error.set('That change was not saved. The day was put back.');
@@ -91,7 +104,13 @@ export class DashboardPage implements OnInit {
   }
 
   saveLimit() {
-    this.schedule.saveSettings({ dailyOrderLimit: this.dailyLimit }).subscribe({
+    this.schedule.saveSettings({
+      dailyOrderLimit: this.dailyLimit,
+      dailyProductionUnitLimit: this.dailyProductionLimit,
+      acceptingOrders: this.acceptingOrders,
+      openWeekdays: this.openWeekdays,
+      leadTimeDays: this.leadTimeDays,
+    }).subscribe({
       next: () => this.note.set('Order limit saved.'),
       error: () => this.error.set('Could not save the order limit.'),
     });

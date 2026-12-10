@@ -1,11 +1,13 @@
 import { Injectable, signal, computed, PLATFORM_ID, inject, effect } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Product } from '../models/products';
+import type { BoxSelection } from '@contracts/order';
  
 export interface CartItem {
   cartItemId: string; 
   product: Product;
   quantity: number;
+  selection: BoxSelection[];
 }
 
 interface CachedCart {
@@ -42,7 +44,10 @@ export class CartService {
         localStorage.removeItem(this.CACHE_KEY);
         return [];
       }
-      return cached.items;
+      return cached.items.map(item => ({
+        ...item,
+        selection: item.selection ?? [],
+      })) as CartItem[];
     } catch {
       return [];
     }
@@ -59,20 +64,20 @@ export class CartService {
     } catch {}
   }
 
-  addToCart(product: Product) {
+  addToCart(product: Product, selection: BoxSelection[] = []) {
     const current = this.items();
- 
+
     const targetCartId = `${product.id}-${product.name.replace(/\s+/g, '')}`;
-    
+
     const existing = current.find(i => i.cartItemId === targetCartId);
     if (existing) {
       this.items.set(current.map(i =>
         i.cartItemId === targetCartId
-          ? { ...i, quantity: i.quantity + 1 }
+          ? { ...i, quantity: i.quantity + 1, selection: existing.selection?.length ? existing.selection : selection }
           : i
       ));
     } else {
-      this.items.set([...current, { cartItemId: targetCartId, product, quantity: 1 }]);
+      this.items.set([...current, { cartItemId: targetCartId, product, quantity: 1, selection }]);
     }
   }
 

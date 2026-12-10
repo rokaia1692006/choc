@@ -1,3 +1,7 @@
+.payment-status { margin: .5rem 0; padding: .45rem .65rem; border-inline-start: 3px solid var(--color-border); background: var(--color-surface); color: var(--color-text); font-size: .9rem; }
+.payment-paid { border-color: #4F6A42; }
+.payment-pending { border-color: var(--color-gold-dark); }
+.payment-failed, .payment-refunded { border-color: #9B3832; }
 :host {
   display: block;
   min-height: 100vh;

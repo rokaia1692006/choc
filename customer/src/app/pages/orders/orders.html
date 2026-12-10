@@ -1,13 +1,13 @@
 <div class="orderspage">
       <div class="ordersinner">
   <div class="ordersheader">
-    <a routerLink="/" class="orderslogo">Bonbon Boutique</a>
+    <a routerLink="/" class="orderslogo">Cocoa</a>
     <h1 class="orderstitle">{{ 'myOrdersTitle' | translate }}</h1>
   </div>
   
 
   @if (cancelError()) {
-    <div class="ordererror">{{ cancelError() }}</div>
+    <app-error [message]="cancelError()" />
   }
 
   @if (orders().length === 0) {
@@ -30,21 +30,35 @@
             {{ statusLabel(order.status) }}
           </div>
         </div>
+        @if (order.paymentMethod === 'card') {
+          <p class="payment-status" [class]="'payment-' + order.paymentStatus">
+            {{ lang.isArabic() ? 'الدفع عبر باي موب:' : 'Paymob payment:' }} {{ paymentLabel(order.paymentStatus) }}
+          </p>
+        }
+        @if (order.paymentMethod === 'card' && (order.paymentStatus === 'pending' || order.paymentStatus === 'failed') && order.status !== 'cancelled') {
+          <button class="cancelbtn" type="button" [disabled]="retryingId() === order.id" (click)="retryPayment(order.id)">
+            {{ retryingId() === order.id ? ('loading' | translate) : (lang.isArabic() ? 'أعد محاولة الدفع بالبطاقة' : 'Retry card payment') }}
+          </button>
+        }
 
-        <div class="orderitems">
-          @for (item of order.items; track item.productId) {
-            <div class="orderitem">
-              <img [src]="item.image" [alt]="item.name" class="orderitemimg" />
-              <div class="orderiteminfo">
-                <p class="orderitemname">{{ displayItemName(item) }}</p>
-                @if (item.variant) {
-                  <p class="orderitemvariant">{{ item.variant }}</p>
-                }
-                <p class="orderitemmeta">x{{ item.quantity }} · {{ item.price * item.quantity | currency }}</p>
-              </div>
-            </div>
-          }
-        </div>
+       <div class="orderitems">
+  @for (item of order.lines; track $index) {
+    <div class="orderitem">
+      <img [src]="item.imageUrl" [alt]="displayItemName(item)" class="orderitemimg" />
+      <div class="orderiteminfo">
+        <p class="orderitemname">{{ displayItemName(item) }}</p>
+        @if (item.selection.length) {
+          <p class="orderitemvariant">
+            @for (s of item.selection; track s.bonbonId; let last = $last) {
+              {{ s.pieces }}× {{ localize(s.name) }}{{ last ? '' : ', ' }}
+            }
+          </p>
+        }
+        <p class="orderitemmeta">x{{ item.quantity }} · {{ item.unitPrice * item.quantity | currency }}</p>
+      </div>
+    </div>
+  }
+</div>
 
         <div class="ordercardftr">
           <div class="orderdelivery">
@@ -71,7 +85,7 @@
 
         @if (order.status === 'preparing') {
           <div class="preparingnotice">
-            {{ 'preparingNotice' | translate }}
+            {{ 'preparingNotice' | translate }} {{ formatDate(order.deliveryDate) }}
           </div>
         }
 

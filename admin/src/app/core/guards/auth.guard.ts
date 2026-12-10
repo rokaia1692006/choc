@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { catchError, map, of } from 'rxjs';
+import { catchError, map, of, timeout } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 
 export const authGuard: CanActivateFn = () => {
@@ -13,6 +13,7 @@ export const authGuard: CanActivateFn = () => {
       : true;
   }
   return auth.me().pipe(
+    timeout({ first: 5000 }),
     map(() => auth.requiresPasswordChange()
       ? router.createUrlTree(['/change-password'])
       : true),

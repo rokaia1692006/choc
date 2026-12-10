@@ -1,12 +1,15 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ProductService } from '../../../core/services/product.service';
+import { CardCustomizationService } from '../../../core/services/card-customization.service';
+import { CardCustomization } from '../../../core/models/card-customization.model';
 import { CategoryService } from '../../../core/services/category.service';
 import { IngredientService } from '../../../core/services/Ingredient.service';
 import { Ingredient } from '../../../core/models/Ingredient.model';
 import { BoxContent, BoxSpec, Category, Product, ProductInput, ProductStatus, ProductType, ProfitMode, BoxMode } from '../../../core/models/product.model';
 import { applyProfit, boxCost, finalPrice, productCost } from '@contracts/pricing';
+import { forkJoin } from 'rxjs';
 
 const toLocal = (iso?: string | null) => {
   if (!iso) return '';
@@ -36,7 +39,7 @@ function boxRule(g: AbstractControl): ValidationErrors | null {
     allowedBonbonIds?: number[];
     sourceBarId?: number;
   };
-  if (v.type === 'bar') return (v.sourceBarId ?? 0) > 0 ? null : { sourceBar: true };
+  if (v.type === 'bar') return (v.recipe ?? []).length > 0 || (v.sourceBarId ?? 0) > 0 ? null : { sourceBar: true };
   if (v.type !== 'box') return (v.recipe ?? []).length ? null : { recipeEmpty: true };
   if ((v.totalPieces ?? 0) < 1 || (v.rowSize ?? 0) < 1 || (v.totalPieces ?? 0) % (v.rowSize ?? 1) !== 0) return { boxRows: true };
   if (v.boxMode === 'fixed') {
@@ -51,6 +54,7 @@ function boxRule(g: AbstractControl): ValidationErrors | null {
 export class ProductForm implements OnInit {
   private fb = inject(FormBuilder);
   private svc = inject(ProductService);
+  private cardCustomizationApi = inject(CardCustomizationService);
   private cats = inject(CategoryService);
   private ingredientApi = inject(IngredientService);
   private route = inject(ActivatedRoute);
@@ -60,11 +64,14 @@ export class ProductForm implements OnInit {
   categories = signal<Category[]>([]);
   ingredients = signal<Ingredient[]>([]);
   items = signal<Product[]>([]);
-  gallery = signal<string[]>([]);
+  cardCustomizations = signal<CardCustomization[]>([]);
+  readonly MAX_IMAGES = 5;
+  images = signal<string[]>([]);
   needsReprice = signal(false);
   saving = signal(false);
   error = signal('');
-
+  private productLoadVersion = 0;
+  
   form = this.fb.nonNullable.group({
     type: 'box' as ProductType,
     status: 'active' as ProductStatus,
@@ -72,10 +79,13 @@ export class ProductForm implements OnInit {
     description: this.fb.nonNullable.group({ en: ['', Validators.required], ar: '' }),
     details: this.fb.nonNullable.group({ en: '', ar: '' }),
     badge: this.fb.nonNullable.group({ en: '', ar: '' }),
-    categoryId: 0,
+    cardCustomizationId: null as number | null,
+    categoryIds: [[] as number[]],
     imageUrl: ['', Validators.required],
     availableFrom: '', availableUntil: '',
     sku: '', weightGrams: 0, shelfLifeDays: 0, stockQuantity: null as number | null,
+    productionBatchSize: [12, [Validators.required, Validators.min(1), Validators.max(100000)]],
+    productionDaysPerBatch: [1, [Validators.required, Validators.min(1), Validators.max(365)]],
     featured: false, sortOrder: 0,
     profitPercent: [40, [Validators.required, Validators.min(0), Validators.max(500)]],
     profitMode: 'markup' as ProfitMode,
@@ -152,33 +162,53 @@ export class ProductForm implements OnInit {
     return finalPrice(this.suggested, this.form.getRawValue().priceOverride);
   }
 
+  @HostListener('window:focus')
+  refreshProducts() {
+    const version = ++this.productLoadVersion;
+    this.svc.list().subscribe({
+      next: all => {
+        if (version === this.productLoadVersion) this.items.set(all.filter(p => p.type !== 'box' && p.id !== this.id));
+      },
+      error: () => {
+        if (version === this.productLoadVersion) this.error.set('Could not load products. Reload the page.');
+      },
+    });
+  }
+
   ngOnInit() {
     this.cats.list().subscribe(c => this.categories.set(c));
+    this.cardCustomizationApi.list().subscribe({ next: items => this.cardCustomizations.set(items.filter(item => item.isActive)), error: () => this.cardCustomizations.set([]) });
     this.ingredientApi.list().subscribe({
       next: r => this.ingredients.set(r),
       error: () => this.error.set('Could not load ingredients. Reload the page.'),
     });
     const id = this.route.snapshot.paramMap.get('id');
     this.id = id ? +id : null;
-    this.svc.list().subscribe({
-      next: all => this.items.set(all.filter(p => p.type !== 'box' && p.id !== this.id)),
-      error: () => this.error.set('Could not load products. Reload the page.'),
-    });
+    this.refreshProducts();
+    
     if (!this.id) return;
     this.svc.get(this.id).subscribe({
       next: p => {
+         const [firstCategoryId, ...restCategoryIds] = p.categoryIds ?? [];
+        
         p.recipe.forEach(r => this.recipe.push(this.recipeGroup(r)));
         p.box?.fixedContents.forEach(c => this.fixedContents.push(this.contentGroup(c)));
-        this.gallery.set(p.galleryUrls);
+        const all = Array.from(new Set([p.imageUrl, ...(p.galleryUrls ?? [])].filter(Boolean)));
+        this.setImages(all);
+        
         this.needsReprice.set(p.needsReprice);
         this.form.patchValue({
           type: p.type, status: p.status,
           name: p.name, description: p.description, details: p.details,
           badge: p.badge ?? { en: '', ar: '' },
-          categoryId: p.categoryId ?? 0,
+          cardCustomizationId: p.cardCustomizationId ?? null,
+          categoryIds: p.categoryIds ?? [],
+          sourceBarId: p.sourceBarId ?? 0,
           imageUrl: p.imageUrl,
           availableFrom: toLocal(p.availability.from), availableUntil: toLocal(p.availability.until),
           sku: p.sku, weightGrams: p.weightGrams, shelfLifeDays: p.shelfLifeDays, stockQuantity: p.stockQuantity,
+          productionBatchSize: p.productionBatchSize ?? 12,
+          productionDaysPerBatch: p.productionDaysPerBatch ?? 1,
           featured: p.featured, sortOrder: p.sortOrder,
           profitPercent: p.profitPercent, profitMode: p.profitMode, roundTo: p.roundTo,
           priceOverride: p.priceOverride, otherCost: p.otherCost,
@@ -189,33 +219,53 @@ export class ProductForm implements OnInit {
       error: () => this.error.set('Could not load this product.'),
     });
   }
-
-  upload(e: Event, target: 'image' | 'gallery') {
+  upload(e: Event) {
     const input = e.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5_000_000) {
-      this.error.set('Upload failed. Use a JPG, PNG or WebP under 5 MB.');
-      input.value = '';
-      return;
-    }
-    this.svc.upload(file).subscribe({
-      next: r => {
-        if (target === 'image') this.form.controls.imageUrl.setValue(r.url);
-        else this.gallery.update(g => [...g, r.url].slice(0, 8));
-        input.value = '';
-      },
+    const room = this.MAX_IMAGES - this.images().length;
+    const files = Array.from(input.files ?? []).slice(0, Math.max(room, 0));
+    input.value = '';
+    if (!files.length) return;
+    const bad = files.some(f => !['image/jpeg', 'image/png', 'image/webp'].includes(f.type) || f.size > 5_000_000);
+    if (bad) { this.error.set('Upload failed. Use a JPG, PNG or WebP under 5 MB.'); return; }
+    this.error.set('');
+    forkJoin(files.map(f => this.svc.upload(f))).subscribe({
+      next: res => this.setImages([...this.images(), ...res.map(r => r.url)].slice(0, this.MAX_IMAGES)),
       error: () => this.error.set('Upload failed. Use a JPG, PNG or WebP under 5 MB.'),
     });
   }
 
-  removeGallery(i: number) {
-    this.gallery.update(g => g.filter((_, n) => n !== i));
+ private setImages(list: string[]) {
+  this.images.set(list);
+  this.form.controls.imageUrl.setValue(list[0] ?? '');
+}
+
+removeImage(i: number) {
+  this.setImages(this.images().filter((_, n) => n !== i));
+}
+
+makeMain(i: number) {
+    const list = [...this.images()];
+    const [img] = list.splice(i, 1);
+    this.setImages([img, ...list]);
+  }
+
+  hasCategory(id: number): boolean {
+    return this.form.controls.categoryIds.value.includes(id);
+  }
+
+  toggleCategory(id: number) {
+    const c = this.form.controls.categoryIds;
+    c.setValue(c.value.includes(id) ? c.value.filter(x => x !== id) : [...c.value, id]);
   }
 
   save() {
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
+    if (this.tooManyImages) { this.error.set(`Remove ${this.images().length - this.MAX_IMAGES} image(s) first. The limit is ${this.MAX_IMAGES}.`); return; }
     const v = this.form.getRawValue();
+    if (!this.id && v.type !== 'box') {
+      this.error.set('Bonbons and bars are built as components. Create a box to sell them.');
+      return;
+    }
     const isBox = v.type === 'box';
     const body: ProductInput = {
       type: v.type,
@@ -223,10 +273,11 @@ export class ProductForm implements OnInit {
       name: v.name,
       description: v.description,
       details: v.details,
-      imageUrl: v.imageUrl,
-      galleryUrls: this.gallery(),
-      categoryId: v.categoryId > 0 ? v.categoryId : null,
+      imageUrl: this.images()[0] ?? '',
+      galleryUrls: this.images().slice(1),
+      categoryIds: v.categoryIds,
       badge: v.badge.en || v.badge.ar ? v.badge : null,
+      cardCustomizationId: v.cardCustomizationId,
       status: v.status,
       availability: {
         from: v.availableFrom ? toIso(v.availableFrom) : null,
@@ -236,6 +287,8 @@ export class ProductForm implements OnInit {
       weightGrams: +v.weightGrams || 0,
       shelfLifeDays: +v.shelfLifeDays || 0,
       stockQuantity: v.stockQuantity,
+      productionBatchSize: +v.productionBatchSize,
+      productionDaysPerBatch: +v.productionDaysPerBatch,
       featured: v.featured,
       sortOrder: +v.sortOrder || 0,
       profitPercent: +v.profitPercent,
@@ -251,4 +304,7 @@ export class ProductForm implements OnInit {
     const req = this.id ? this.svc.update(this.id, body) : this.svc.create(body);
     req.subscribe({ next: () => this.router.navigate(['/products']), error: () => { this.saving.set(false); this.error.set('Could not save the product. Check the fields and try again.'); } });
   }
+  get tooManyImages(): boolean {
+  return this.images().length > this.MAX_IMAGES;
+}
 }

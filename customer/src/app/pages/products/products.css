@@ -8,21 +8,20 @@
   text-align: center;
   margin-bottom: 3rem;
   padding-bottom: 2rem;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 3px solid var(--color-shop-ruby);
 }
 
 .title {
-  font-family: Georgia, serif;
-  font-size: clamp(2rem, 4vw, 3.5rem);
+  font-family: var(--font-shop-title);
+  font-size: var(--font-size-shop-title);
   color: var(--color-text);
   margin: 0 0 0.5rem;
-  letter-spacing: 0.02em;
+  letter-spacing: var(--letter-spacing-shop-title);
 }
 
 .subtitle {
-  color: var(--color-gold);
-  font-size: 14px;
-  letter-spacing: 0.1em;
+  color: var(--color-shop-ruby);
+  font-size: var(--font-size-shop-subtitle);
   text-transform: uppercase;
   margin: 0;
 }
@@ -37,25 +36,26 @@
 }
 
 .search-box {
-  font-size: 18px;
+  font-size: var(--font-size-shop-toolbar);
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
+  border: 1px solid var(--color-text-muted);
+  background: var(--color-bg);
   padding: 8px 14px;
   flex: 1;
   max-width: 400px;
-  transition: border-color 0.2s;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .search-box:focus-within {
-  border-color: var(--color-gold);
+  border-color: var(--color-shop-ruby);
+  box-shadow: 0 0 0 3px var(--color-shop-focus-ring);
 }
 
 .search-icon {
-  color: var(--color-text-muted);
-  font-size: 20px;
+  color: var(--color-text);
+  font-size: var(--font-size-shop-icon);
   width: 18px;
   height: 18px;
 }
@@ -65,35 +65,36 @@
   outline: none;
   background: transparent;
   color: var(--color-text);
-  font-size: 16px;
+  font-size: var(--font-size-shop-input);
   width: 100%;
-  letter-spacing: 0.05em;
+  letter-spacing: var(--letter-spacing-shop-input);
 }
 
 .search-input::placeholder {
   color: var(--color-text-muted);
+  opacity: 1;
 }
 
 .sort-select {
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
+  border: 1px solid var(--color-text-muted);
+  background: var(--color-bg);
   color: var(--color-text);
   padding-left: 10px;
   padding-bottom: 10px;
   padding-top: 10px;
   padding-right: 10px;
-  font-size: 18px;
-  letter-spacing: 0.05em;
+  font-size: var(--font-size-shop-toolbar);
   cursor: pointer;
   justify-content: center;
   align-items: center;
   text-align: start;
   outline: none;
-  transition: border-color 0.2s;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .sort-select:focus {
-  border-color: var(--color-gold);
+  border-color: var(--color-shop-ruby);
+  box-shadow: 0 0 0 3px var(--color-shop-focus-ring);
 }
 
 .categories {
@@ -105,33 +106,41 @@
 
 .catbtn {
   background: transparent;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-text-muted);
   color: var(--color-text);
   padding: 6px 18px;
-  font-size: 18px;
-  border-radius: 5px;
-  letter-spacing: 0.1em;
+  font-size: var(--font-size-shop-toolbar);
+  border-radius: 3px;
   text-transform: uppercase;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
 }
 
 .catbtn:hover {
-  border-color: var(--color-gold);
-  color: var(--color-gold);
+  border-color: var(--color-shop-ruby);
+  color: var(--color-shop-ruby);
 }
 
 .catbtn.active {
-  background: var(--color-bg-secondary);
-  border-color: var(--color-text);
-  color: var(--color-gold);
+  background: var(--color-shop-ruby);
+  border-color: var(--color-shop-ruby);
+  color: var(--color-shop-ruby-ink);
+}
+
+.catbtn:focus-visible,
+.sort-select:focus-visible {
+  outline: 3px solid var(--color-shop-ruby);
+  outline-offset: 3px;
 }
 
 .results-count {
-  font-size: 14px;
-  color: var(--color-text-muted);
-  letter-spacing: 0.08em;
-  margin-bottom: 2rem;
+  display: inline-block;
+  font-size: var(--font-size-shop-count);
+  color: var(--color-shop-ink);
+  background: var(--color-shop-saffron);
+  border-left: 4px solid var(--color-shop-ruby);
+  padding: 0.35rem 0.75rem;
+  margin: 0 0 2rem;
 }
 
 .grid {
@@ -147,17 +156,16 @@
 }
 
 .empty-state mat-icon {
-  font-size: 48px;
-  width: 48px;
-  height: 48px;
+  font-size: var(--font-size-shop-empty-icon);
+  width: var(--font-size-shop-empty-icon);
+  height: var(--font-size-shop-empty-icon);
   margin-bottom: 1rem;
   display: block;
   margin: 0 auto 1rem;
 }
 
 .empty-state p {
-  font-size: 14px;
-  letter-spacing: 0.1em;
+  font-size: var(--font-size-shop-empty-copy);
   text-transform: uppercase;
 }
 

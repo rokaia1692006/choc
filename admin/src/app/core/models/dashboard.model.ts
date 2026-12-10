@@ -16,4 +16,19 @@ export interface SeriesPoint {
 
 export interface ScheduleSettings {
   dailyOrderLimit: number;
+  dailyProductionUnitLimit: number;
+  acceptingOrders: boolean;
+  pausedMessage?: string | null;
+  pausedMessageAr?: string | null;
+  openWeekdays: number[];
+  leadTimeDays: number;
+  maxBookingDaysAhead?: number;
+  originAddress?: string;
+  originLatitude?: number | null;
+  originLongitude?: number | null;
+  deliveryBaseFee?: number;
+  deliveryMinimumFee?: number;
+  fuelPricePerLiter?: number;
+  vehicleEfficiencyKmPerLiter?: number;
+  deliveryPricePerKm?: number;
 }

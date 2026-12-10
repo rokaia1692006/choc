@@ -1,13 +1,13 @@
-<header class="top"><h2>{{ id ? 'Edit product' : 'New product' }}</h2><a routerLink="/products">Back to products</a></header>
+<header class="top"><h2>{{ id ? 'Edit product' : 'Create box' }}</h2><a routerLink="/products">Back to boxes</a></header>
 <form [formGroup]="form" (ngSubmit)="save()">
   <fieldset class="card"><legend>What is this product?</legend>
-    <p class="hint">Use Build to create bonbon or bar recipes. Use Products to finish a bar as a sellable item or create a box from existing bonbon/bar builds.</p>
+    <p class="hint">Bonbons and bars are components. Create a box here to sell them to customers.</p>
     <label class="f">Type
       <select class="input" formControlName="type">
         @if (id) { <option value="bonbon">Bonbon build (box component)</option> }
         @if (id) { <option value="bar">Single bar</option> }
-        @else { <option value="bar">Single bar</option> }
-        <option value="box">Box (made from bonbons and bars)</option>
+        @if (id) { <option value="box">Box (made from bonbons and bars)</option> }
+        @else { <option value="box">Box (made from bonbons and bars)</option> }
       </select></label>
     <label class="f">Status
       <select class="input" formControlName="status"><option value="draft">Draft (hidden from customers)</option><option value="active">Active (visible to customers)</option></select></label>
@@ -27,36 +27,53 @@
       <label class="f">Full description (English)<textarea class="input" rows="4" maxlength="3000" formControlName="en"></textarea></label>
       <label class="f">Full description (Arabic)<textarea class="input" dir="rtl" rows="4" maxlength="3000" formControlName="ar"></textarea></label>
     </div>
-    <label class="f">Category
-      <select class="input" formControlName="categoryId"><option [ngValue]="0">No category</option>
-        @for (c of categories(); track c.id) { <option [ngValue]="c.id">{{ c.name.en }}</option> }</select></label>
+    <div class="f">Categories
+      @for (c of categories(); track c.id) {
+        <label class="chk"><input type="checkbox" [checked]="hasCategory(c.id)" (change)="toggleCategory(c.id)"> {{ c.name.en }}</label>
+      } @empty { <span class="hint">No categories yet.</span> }
+</div>
     <div formGroupName="badge">
       <label class="f">Tag, for example a season (English)<input class="input" maxlength="40" formControlName="en"></label>
       <label class="f">Tag (Arabic)<input class="input" dir="rtl" maxlength="40" formControlName="ar"></label>
     </div>
+    <label class="f">Festive card design
+      <select class="input" formControlName="cardCustomizationId">
+        <option [ngValue]="null">Standard product card</option>
+        @for (design of cardCustomizations(); track design.id) { <option [ngValue]="design.id">{{ design.name }}</option> }
+      </select>
+    </label>
+    @if (cardCustomizations().length === 0) { <p class="hint">No active card designs. An administrator can create one in Product card designs.</p> }
   </fieldset>
 
-  <fieldset class="card"><legend>Photos</legend>
-    <input type="file" accept="image/jpeg,image/png,image/webp" (change)="upload($event, 'image')">
-    @if (form.value.imageUrl) { <img [src]="form.value.imageUrl" alt="Product preview" width="120"> }
-    <input type="file" accept="image/jpeg,image/png,image/webp" (change)="upload($event, 'gallery')">
-    <div class="acts">
-      @for (u of gallery(); track u; let i = $index) {
-        <span><img [src]="u" alt="" width="60"> <button class="btn btn-danger" type="button" (click)="removeGallery(i)">Remove</button></span>
-      }
-    </div>
-  </fieldset>
+  <fieldset class="card"><legend>Photos ({{ images().length }} / {{ MAX_IMAGES }})</legend>
+  <p class="hint">Add a main image for the customer shop and box selection lists. It is separate from the optional product gallery; the first image is shown in listings.</p>
+  <div class="acts">
+    @for (u of images(); track u; let i = $index) {
+      <span>
+        <img [src]="u" alt="Product image {{ i + 1 }}" width="80">
+        @if (i === 0) { <strong>Main</strong> }
+        @else { <button class="btn" type="button" (click)="makeMain(i)">Make main</button> }
+        <button class="btn btn-danger" type="button" (click)="removeImage(i)">Remove</button>
+      </span>
+    }
+  </div>
+  @if (images().length < MAX_IMAGES) {
+    <input type="file" multiple accept="image/jpeg,image/png,image/webp" (change)="upload($event)">
+  }
+  @if (images().length === 0) { <p class="err">Add at least one image.</p> }
+</fieldset>
 
   @if (form.value.type === 'bar') {
     <fieldset class="card"><legend>Bar build</legend>
       <label class="f">Choose the bar recipe
         <select class="input" formControlName="sourceBarId">
-          <option [ngValue]="0" disabled>Choose a built bar</option>
+          <option [ngValue]="0">{{ recipe.length ? 'Keep current recipe' : 'Choose a built bar' }}</option>
           @for (b of items(); track b.id) {
-            @if (b.type === 'bar') { <option [ngValue]="b.id">{{ b.name.en }}</option> }
+            @if (b.type === 'bar') { <option [ngValue]="b.id">{{ b.name.en }} (bar)</option> }
           }
         </select>
       </label>
+      @if (recipe.length) { <p class="hint">This bar already has a saved recipe. Keep it or choose another built bar.</p> }
       <label class="f">Packaging and labour cost per bar<input class="input" type="number" min="0" step="0.01" formControlName="otherCost"></label>
     </fieldset>
   } @else if (form.value.type === 'box') {
@@ -76,7 +93,7 @@
             <div class="variant" [formGroupName]="i">
               <select class="input" formControlName="bonbonId" aria-label="Product">
                 <option [ngValue]="0" disabled>Choose a product</option>
-                @for (b of items(); track b.id) { <option [ngValue]="b.id">{{ b.name.en }}</option> }
+                @for (b of items(); track b.id) { <option [ngValue]="b.id">{{ b.name.en }} ({{ b.type }})</option> }
               </select>
               <input class="input" type="number" min="1" formControlName="pieces" aria-label="Pieces">
               <button class="btn btn-danger" type="button" (click)="fixedContents.removeAt(i)">Remove</button>
@@ -88,9 +105,9 @@
         @if (form.errors?.['boxSum']) { <p class="err">The items must add up to the pieces in the box.</p> }
       } @else {
         @for (b of items(); track b.id) {
-          <label class="chk"><input type="checkbox" [checked]="isAllowed(b.id)" (change)="toggleAllowed(b.id)"> {{ b.name.en }} ({{ b.status }})</label>
+          <label class="chk"><input type="checkbox" [checked]="isAllowed(b.id)" (change)="toggleAllowed(b.id)"> {{ b.name.en }} ({{ b.type }}, {{ b.status }})</label>
         }
-        @if (form.errors?.['mixedChoices']) { <p class="err">Pick at least two products customers can choose from.</p> }
+        @if (form.errors?.['mixedChoices']) { <p class="err">Pick at least two bonbons or bars customers can choose from.</p> }
       }
       @if (form.errors?.['boxRows']) { <p class="err">The pieces in the box must fill whole rows.</p> }
     </fieldset>
@@ -125,6 +142,8 @@
     <label class="f">Weight (grams)<input class="input" type="number" min="0" formControlName="weightGrams"></label>
     <label class="f">Shelf life (days)<input class="input" type="number" min="0" formControlName="shelfLifeDays"></label>
     <label class="f">Stock (leave empty if made to order)<input class="input" type="number" min="0" formControlName="stockQuantity"></label>
+    <label class="f">Units per production batch<input class="input" type="number" min="1" max="100000" formControlName="productionBatchSize"></label>
+    <label class="f">Working days per batch<input class="input" type="number" min="1" max="365" formControlName="productionDaysPerBatch"></label>
     <label class="f">Sort order<input class="input" type="number" formControlName="sortOrder"></label>
   </fieldset>
 

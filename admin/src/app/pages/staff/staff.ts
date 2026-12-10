@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { StaffMember } from '../../core/models/staff.model';
+import { AdminRole } from '../../core/models/user.model';
 import { StaffService } from '../../core/services/staff.service';
 
 @Component({
@@ -14,6 +15,7 @@ export class StaffPage implements OnInit {
   private readonly staffApi = inject(StaffService);
   name = '';
   email = '';
+  role: AdminRole = 'Staff';
   staff = signal<StaffMember[]>([]);
   error = signal('');
   notice = signal('');
@@ -47,11 +49,12 @@ export class StaffPage implements OnInit {
     this.error.set('');
     this.notice.set('');
     this.submitting.set(true);
-    this.staffApi.create({ name, email }).subscribe({
+    this.staffApi.create({ name, email, role: this.role }).subscribe({
       next: member => {
         this.staff.update(entries => [...entries, member].sort((a, b) => a.name.localeCompare(b.name)));
         this.name = '';
         this.email = '';
+        this.role = 'Staff';
         this.notice.set(`Invitation sent to ${member.email}.`);
         this.submitting.set(false);
       },

@@ -51,15 +51,18 @@
         <div class="hero-image">
           <img [src]="activeImage() || product.image" [alt]="displayName">
         </div>
-        @if (product.images?.length) {
-          <div class="image-strip">
-            @for (image of product.images; track image) {
-              <button class="image-choice" type="button" [class.active]="activeImage() === image" (click)="selectImage(image)" [attr.aria-label]="displayName">
-                <img [src]="image" [alt]="displayName">
-              </button>
-            }
-          </div>
-        }
+            @if (galleryImages.length > 1) {
+              <div class="image-strip">
+                @for (image of galleryImages; track image) {
+                  <button class="image-choice" type="button"
+                    [class.active]="activeImage() === image"
+                    (click)="selectImage(image)"
+                    [attr.aria-label]="displayName">
+                    <img [src]="image" [alt]="displayName">
+                  </button>
+                }
+      </div>
+}
       </section>
 
       <section class="product-info">
@@ -67,6 +70,9 @@
           <p class="eyebrow">{{ lang.t().productDetails }}</p>
           <h1>{{ displayName }}</h1>
           <p class="price">{{ displayPrice | currency }}</p>
+          @if (availabilityMessage) {
+            <p class="availability-banner" role="status">{{ availabilityMessage }}</p>
+          }
         </header>
 
         <section class="description-section">
@@ -112,6 +118,7 @@
                   <img [src]="selection.variant.crossSectionImage || product.image" [alt]="lang.isArabic() && selection.variant.labelAr ? selection.variant.labelAr : selection.variant.label">
                   <span class="flavour-copy">
                     <span class="flavour-name">{{ lang.isArabic() && selection.variant.labelAr ? selection.variant.labelAr : selection.variant.label }}</span>
+                    <span class="availability">{{ selection.variant.type === 'bar' ? (lang.isArabic() ? 'شوكولاتة' : 'Bar') : (lang.isArabic() ? 'بونبون' : 'Bonbon') }}</span>
                     @if (!selection.variant.available) {
                       <span class="availability">{{ lang.t().outOfStockText }}</span>
                     }
@@ -127,6 +134,24 @@
             @if (remainingPieces > 0) {
               <p class="remaining">{{ lang.isArabic() ? 'اختر ' + remainingPieces + ' قطع إضافية' : 'Select ' + remainingPieces + ' more pieces' }}</p>
             }
+          </section>
+        }
+
+        @if (product.fixedContents?.length) {
+          <section class="options-section fixed-box-contents">
+            <h2>{{ lang.isArabic() ? 'محتويات العلبة' : 'In this box' }}</h2>
+            <div class="flavour-list">
+              @for (content of product.fixedContents; track $index) {
+                <div class="flavour-option fixed-content">
+                  <img [src]="content.image" [alt]="lang.isArabic() && content.nameAr ? content.nameAr : content.name">
+                  <span class="flavour-copy">
+                    <span class="flavour-name">{{ lang.isArabic() && content.nameAr ? content.nameAr : content.name }}</span>
+                    <span class="availability">{{ content.type === 'bar' ? (lang.isArabic() ? 'شوكولاتة' : 'Bar') : (lang.isArabic() ? 'بونبون' : 'Bonbon') }}</span>
+                  </span>
+                  <span class="quantity-controls"><span>× {{ content.pieces }}</span></span>
+                </div>
+              }
+            </div>
           </section>
         }
 

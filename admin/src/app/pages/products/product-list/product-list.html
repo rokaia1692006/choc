@@ -1,7 +1,7 @@
-<header class="top"><h2>Products</h2><a class="btn btn-primary" routerLink="/products/new">Add product</a></header>
+<header class="top"><h2>Boxes</h2><div class="actions"><a class="btn" routerLink="/card-customizations">Card designs</a><a class="btn btn-primary" routerLink="/products/new">Create box</a></div></header>
 @if (error()) { <p class="err" role="alert">{{ error() }}</p> }
 @if (products().length === 0) {
-  <p class="empty">No products yet. Add your first chocolate.</p>
+  <p class="empty">No boxes yet. Your bonbons and bars are in <a routerLink="/built-products">Built products</a>. Add a box here to sell them.</p>
 } @else {
   <table class="tbl">
     <thead><tr><th></th><th>Name</th><th>Type</th><th>Price</th><th>Status</th><th>Availability</th><th></th></tr></thead>

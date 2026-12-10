@@ -2,8 +2,8 @@ import { CommonModule } from '@angular/common';
 import { Component, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { catchError, map, of, switchMap } from 'rxjs';
-import { Product, productTypes } from '../../core/models/products';
+import { EMPTY, catchError, map, switchMap, timer } from 'rxjs';
+import { Product, isProductAvailableNow, productAvailabilityMessage, productTypes } from '../../core/models/products';
 import { CartItem, CartService } from '../../core/services/cart';
 import { LanguageService } from '../../core/services/language';
 import { CatalogService } from '../../core/services/catalog';
@@ -30,7 +30,9 @@ export class ProductDetail {
   product = toSignal(
     this.route.paramMap.pipe(
       map(params => Number(params.get('id'))),
-      switchMap(id => this.catalog.product(id).pipe(catchError(() => of(undefined))))
+      switchMap(id => timer(0, 30_000).pipe(
+        switchMap(() => this.catalog.product(id).pipe(catchError(() => EMPTY)))
+      ))
     ),
     { initialValue: undefined }
   );
@@ -44,10 +46,13 @@ export class ProductDetail {
     { initialValue: this.route.snapshot.queryParamMap.get('cartChoices') === '1' }
   );
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
+  private activeProductId: number | null = null;
 
   constructor() {
     effect(() => {
       const product = this.product();
+      if ((product?.id ?? null) === this.activeProductId) return;
+      this.activeProductId = product?.id ?? null;
       this.activeImage.set(product?.image ?? null);
       this.selectedVariant.set(null);
       this.selections.set(product?.mixedBox?.flavours.map(variant => ({ variant, quantity: 0 })) ?? []);
@@ -106,7 +111,16 @@ export class ProductDetail {
     const product = this.product();
     return this.lang.isArabic() && product?.nameAr ? product.nameAr : product?.name ?? '';
   }
-
+  get galleryImages(): string[] {
+    const p = this.product();
+    if (!p) return [];
+    const all = [
+      p.image,
+      ...(p.images ?? []),
+      ...(p.variants ?? []).map(v => v.crossSectionImage)
+    ].filter((img): img is string => !!img);
+    return Array.from(new Set(all));
+}
   get displayDescription(): string {
     const product = this.product();
     if (!product) return '';
@@ -119,6 +133,11 @@ export class ProductDetail {
     return (product?.price ?? 0) + (this.selectedVariant()?.priceModifier ?? 0);
   }
 
+  get availabilityMessage(): string | null {
+    const product = this.product();
+    return product ? productAvailabilityMessage(product, this.lang.isArabic()) : null;
+  }
+
   get remainingPieces(): number {
     const total = this.product()?.mixedBox?.totalPieces ?? 0;
     return total - this.selections().reduce((sum, selection) => sum + selection.quantity, 0);
@@ -126,7 +145,7 @@ export class ProductDetail {
 
   get canAddToCart(): boolean {
     const product = this.product();
-    if (!product) return false;
+    if (!product || !isProductAvailableNow(product)) return false;
     if (product.mixedBox) return this.remainingPieces === 0;
     if (product.variants?.length) return this.selectedVariant() !== null;
     return true;
@@ -197,7 +216,12 @@ export class ProductDetail {
   addToCart(): void {
     const product = this.configuredCartProduct;
     if (!product || !this.canAddToCart) return;
-    this.cart.addToCart(product);
+    const selection = product.mixedBox
+      ? this.selections()
+          .filter(item => item.quantity > 0)
+          .map(item => ({ bonbonId: Number(item.variant.id), pieces: item.quantity }))
+      : [];
+    this.cart.addToCart(product, selection);
     this.showAddedToast();
   }
 
@@ -207,11 +231,18 @@ export class ProductDetail {
     const quantity = this.configuredCartQuantity + amount;
     if (amount > 0) {
       const product = this.configuredCartProduct;
-      if (product) this.cart.addToCart(product);
+      if (product) {
+        const selection = product.mixedBox
+          ? this.selections()
+              .filter(item => item.quantity > 0)
+              .map(item => ({ bonbonId: Number(item.variant.id), pieces: item.quantity }))
+          : [];
+        this.cart.addToCart(product, selection);
+      }
       this.showAddedToast();
-      return;
+    } else {
+      this.cart.updateQuantity(cartItemId, quantity);
     }
-    this.cart.updateQuantity(cartItemId, quantity);
   }
 
   private showAddedToast(): void {

@@ -1,16 +1,19 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Categories } from './categories';
+import { of } from 'rxjs';
+import { CategoryService } from '../../core/services/category.service';
+import { CategoriesPage } from './categories';
 
-describe('Categories', () => {
-  let component: Categories;
-  let fixture: ComponentFixture<Categories>;
+describe('CategoriesPage', () => {
+  let component: CategoriesPage;
+  let fixture: ComponentFixture<CategoriesPage>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [Categories],
+      imports: [CategoriesPage],
+      providers: [{ provide: CategoryService, useValue: { list: () => of([]) } }],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(Categories);
+    fixture = TestBed.createComponent(CategoriesPage);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

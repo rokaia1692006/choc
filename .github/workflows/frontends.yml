@@ -1,0 +1,96 @@
+name: Frontend CI and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      deployment_branch:
+        description: Cloudflare Pages preview branch name
+        required: false
+        default: client-demo
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontends-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    name: ${{ matrix.app }} checks
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: admin
+            lockfile: admin/package-lock.json
+            output: admin/dist/admin/browser
+          - app: customer
+            lockfile: customer/package-lock.json
+            output: customer/dist/choooc/browser
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ matrix.lockfile }}
+      - name: Install dependencies
+        working-directory: ${{ matrix.app }}
+        run: npm ci
+      - name: Unit tests
+        working-directory: ${{ matrix.app }}
+        run: npm test -- --watch=false
+      - name: Production build
+        working-directory: ${{ matrix.app }}
+        run: npm run build -- --configuration production
+      - name: Upload Pages assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}-site
+          path: ${{ matrix.output }}
+          if-no-files-found: error
+          retention-days: 3
+
+  deploy:
+    name: Publish Cloudflare Pages
+    needs: checks
+    if: ${{ vars.CLOUDFLARE_DEPLOY == 'true' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) }}
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      ADMIN_PROJECT: ${{ vars.CLOUDFLARE_ADMIN_PROJECT }}
+      CUSTOMER_PROJECT: ${{ vars.CLOUDFLARE_CUSTOMER_PROJECT }}
+      DEPLOY_BRANCH: ${{ github.event_name == 'workflow_dispatch' && inputs.deployment_branch || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: admin-site
+          path: admin/dist/admin/browser
+      - uses: actions/download-artifact@v4
+        with:
+          name: customer-site
+          path: customer/dist/choooc/browser
+      - name: Validate deployment settings
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          test -n "$ADMIN_PROJECT"
+          test -n "$CUSTOMER_PROJECT"
+          [[ "$DEPLOY_BRANCH" =~ ^[a-z0-9-]{1,28}$ ]]
+      - name: Deploy admin preview/site
+        working-directory: admin
+        run: npx --yes wrangler@4 pages deploy dist/admin/browser --project-name "$ADMIN_PROJECT" --branch "$DEPLOY_BRANCH"
+      - name: Deploy storefront preview/site
+        working-directory: customer
+        run: npx --yes wrangler@4 pages deploy dist/choooc/browser --project-name "$CUSTOMER_PROJECT" --branch "$DEPLOY_BRANCH"

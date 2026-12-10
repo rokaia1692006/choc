@@ -1,13 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 
-import { Picker } from './picker';
+import { PickerService } from './picker';
 
-describe('Picker', () => {
-  let service: Picker;
+describe('PickerService', () => {
+  let service: PickerService;
 
   beforeEach(() => {
     TestBed.configureTestingModule({});
-    service = TestBed.inject(Picker);
+    service = TestBed.inject(PickerService);
   });
 
   it('should be created', () => {

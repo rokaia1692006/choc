@@ -10,7 +10,7 @@ export interface Customer {
   createdAt: string;
 }
 
-export type AdminRole = 'Admin' | 'Staff';
+export type AdminRole = 'Admin' | 'Staff' | 'DeliveryStaff';
 
 export interface AdminUser {
   id: string;

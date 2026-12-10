@@ -5,6 +5,14 @@ export type BoxMode = 'fixed' | 'mixed';
 export type ProductStatus = 'draft' | 'active' | 'archived';
 export type ProfitMode = 'markup' | 'margin';
 
+export interface CardCustomization {
+  id: number;
+  name: string;
+  html: string;
+  css: string;
+  isActive: boolean;
+}
+
 export interface RecipeLine {
   ingredientId: number;
   quantity: number;
@@ -46,6 +54,8 @@ export interface Product {
   weightGrams: number;
   shelfLifeDays: number;
   stockQuantity: number | null;
+  productionBatchSize: number;
+  productionDaysPerBatch: number;
   featured: boolean;
   sortOrder: number;
   allergens: string[];
@@ -60,6 +70,7 @@ export interface Product {
   recipe: RecipeLine[];
   box: BoxSpec | null;
   sourceBarId?: number | null;
+  cardCustomizationId?: number | null;
 }
 
 export type ProductInput = Omit<Product, 'id' | 'allergens' | 'ingredientCost' | 'price' | 'needsReprice'>;
@@ -68,14 +79,16 @@ export interface StorefrontBonbon {
   id: number;
   name: LocalizedText;
   imageUrl: string;
+  type: ProductType;
   available: boolean;
 }
 
 export interface StorefrontProduct extends Omit<Product, 'recipe' | 'ingredientCost' | 'profitPercent' | 'profitMode' | 'roundTo' | 'priceOverride' | 'otherCost' | 'needsReprice' | 'status' | 'stockQuantity' | 'box'> {
   inStock: boolean;
   ingredientNames: LocalizedText[];
+  cardCustomization: CardCustomization | null;
   box: (Omit<BoxSpec, 'packagingCost' | 'allowedBonbonIds' | 'fixedContents'> & {
     bonbons: StorefrontBonbon[];
-    fixedContents: (BoxContent & { name: LocalizedText })[];
+    fixedContents: (BoxContent & { name: LocalizedText; imageUrl: string; type: ProductType })[];
   }) | null;
 }

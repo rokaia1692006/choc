@@ -1,4 +1,5 @@
-import { Component, OnInit, signal, computed, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, signal, computed, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
@@ -9,11 +10,13 @@ import { LanguageService } from '../../core/services/language';
 import { LanguagesPipe } from '../../shared/pipes/languages-pipe';
 import { CategoryService } from '../../core/services/category';
 import { CatalogService } from '../../core/services/catalog';
+import { Error } from 'src/app/shared/components/error/error';
+import { catchError, interval, of, switchMap } from 'rxjs';
 
 @Component({
   selector: 'app-products',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, ProductCards, LanguagesPipe],
+  imports: [CommonModule, FormsModule, MatIconModule, ProductCards, LanguagesPipe, Error],
   templateUrl: './products.html',
   styleUrl: './products.css'
 })
@@ -27,6 +30,7 @@ export class Products implements OnInit {
   lang = inject(LanguageService);
   categoryService = inject(CategoryService);
   private catalog = inject(CatalogService);
+  private destroyRef = inject(DestroyRef);
   selectedCategory = signal<number>(0);
 
   filteredProducts = computed(() => {
@@ -64,6 +68,10 @@ if (selected !== 0) {
         this.loading.set(false);
       }
     });
+    interval(30_000).pipe(
+      switchMap(() => this.catalog.refreshProducts().pipe(catchError(() => of(this.allProducts())))),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(products => this.allProducts.set(products));
   }
 
   displayCategory(category: { name: string; nameAr: string }): string {

@@ -160,3 +160,45 @@
     padding: 2rem 1.5rem;
   }
 }
+.formgroup select {
+  width: 100%;
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  padding: 10px 14px;
+  font-size: 14px;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.2s;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23C9A227' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  padding-right: 40px;
+}
+
+.formgroup select:focus {
+  border-color: var(--color-gold);
+}
+
+.formgroup select:invalid {
+  color: var(--color-text-muted);
+}
+
+.formgroup select option {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.formgroup select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+:host-context([dir="rtl"]) .formgroup select {
+  background-position: left 14px center;
+  padding-right: 14px;
+  padding-left: 40px;
+}

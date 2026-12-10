@@ -4,11 +4,11 @@ import { Router, RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../core/services/auth';
 import { LanguageService } from '../../core/services/language';
-
+import { Error } from 'src/app/shared/components/error/error';
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [FormsModule, RouterModule, CommonModule],
+  imports: [FormsModule, RouterModule, CommonModule,Error],
   templateUrl: './profile.html',
   styleUrl: './profile.css',
 })
@@ -27,6 +27,30 @@ export class Profile {
     city: this.auth.user()?.city || '',
     apartment: this.auth.user()?.apartment || '',
   };
+
+  beginEditing(): void {
+    this.form = this.profileForm();
+    this.error.set(null);
+    this.saved.set(false);
+    this.editing.set(true);
+  }
+
+  cancelEditing(): void {
+    this.form = this.profileForm();
+    this.error.set(null);
+    this.editing.set(false);
+  }
+
+  private profileForm() {
+    const user = this.auth.user();
+    return {
+      name: user?.name || '',
+      phone: user?.phone || '',
+      address: user?.address || '',
+      city: user?.city || '',
+      apartment: user?.apartment || '',
+    };
+  }
 
   save() {
     this.error.set(null);
@@ -53,7 +77,14 @@ export class Profile {
     this.form.phone = cleanPhone;
 
     this.auth.updateProfile(this.form).subscribe({
-      next: () => {
+      next: user => {
+        this.form = {
+          name: user.name,
+          phone: user.phone,
+          address: user.address,
+          city: user.city,
+          apartment: user.apartment || '',
+        };
         this.editing.set(false);
         this.saved.set(true);
         setTimeout(() => this.saved.set(false), 2000);
@@ -69,5 +100,8 @@ export class Profile {
   logout() {
     this.auth.logout();
     this.router.navigate(['/']);
+  }
+  Delete() {
+    this.router.navigate(['delete']);
   }
 }

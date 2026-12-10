@@ -28,8 +28,12 @@
 }
 
 .detail-layout {
-  max-width: 900px;
+  max-width: 1200px;
   margin: 1.5rem auto 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(1.5rem, 4vw, 4rem);
+  align-items: start;
 }
 
 .gallery {
@@ -38,11 +42,13 @@
 
 .hero-image {
   width: 100%;
+  aspect-ratio: 1 / 1;
   display: flex;
   justify-content: center;
   align-items: center;
   overflow: hidden;
   background: var(--color-bg);
+  max-height: min(70vh, 600px);
 }
 
 .image-strip {
@@ -59,7 +65,7 @@
   justify-content: center;
   align-items: center;
 }
-.hero-image img,
+
 .image-choice img,
 .flavour-option img {
   display: block;
@@ -70,9 +76,11 @@
 
 
 .hero-image img {
-  height: auto;
-  max-height: min(60vh, 500px);
-  margin: 0 auto;
+ width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: contain;
+  margin: 0;
   animation: image-arrive 0.45s ease both;
 }
 
@@ -129,6 +137,17 @@
   color: var(--color-gold);
   font-family: Georgia, serif;
   font-size: 1.4rem;
+}
+
+.availability-banner {
+  display: inline-block;
+  margin: 0.75rem 0 0;
+  padding: 0.55rem 0.75rem;
+  border-inline-start: 3px solid var(--color-gold);
+  background: color-mix(in srgb, var(--color-gold) 9%, transparent);
+  color: var(--color-text);
+  font-size: 0.85rem;
+  line-height: 1.45;
 }
 
 .description {
@@ -426,7 +445,11 @@ button.flavour-option:hover,
   color: var(--color-text-muted);
   font-size: 0.85rem;
 }
-
+.image-choice img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 .cart-choices-footer {
   flex: 0 0 auto;
   display: grid;
@@ -583,14 +606,21 @@ button.flavour-option:hover,
 }
 
 @media (max-width: 800px) {
-  .product-detail,
+ .product-detail,
   .not-found {
     padding: 1rem 1rem 3rem;
   }
 
   .detail-layout {
+    grid-template-columns: 1fr;
+    gap: 1rem;
     margin-top: 0.75rem;
   }
+
+  .gallery {
+    position: static;
+  }
+
 
   .product-heading {
     padding: 0.75rem 0 1.25rem;

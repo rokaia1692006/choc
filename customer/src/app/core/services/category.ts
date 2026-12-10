@@ -10,12 +10,13 @@ export class CategoryService {
   error = signal('');
 
   load(): void {
-    this.error.set('');
-    this.catalog.categories().subscribe({
-      next: categories => this._categories.set(categories),
-      error: () => this.error.set('Could not load categories.')
-    });
-  }
+  if (this._categories().length) return;
+  this.error.set('');
+  this.catalog.categories().subscribe({
+    next: categories => this._categories.set(categories),
+    error: () => this.error.set('Could not load categories.')
+  });
+}
 
   getById(id: number): Category | undefined {
     return this._categories().find(category => category.id === id);

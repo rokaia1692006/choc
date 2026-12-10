@@ -3,6 +3,8 @@
   border: 1px solid var(--color-border);
   display: flex;
   flex-direction: column;
+  height: 520px;
+  min-height: 520px;
   cursor: pointer;
   overflow: hidden;
   width: 100%;
@@ -13,9 +15,9 @@
 }
 
 .productCard:hover {
-  border-color: var(--color-gold);
+  border-color: var(--color-shop-ruby);
   transform: translateY(-6px);
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.12), 0 8px 16px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--color-shop-card-shadow);
 }
 
 .product-image {
@@ -43,13 +45,24 @@
   position: absolute;
   top: 12px;
   left: 12px;
-  background: var(--color-gold);
-  color: #0A0A0A;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  background: var(--color-shop-ruby);
+  color: var(--color-shop-ruby-ink);
+  font-size: var(--font-size-shop-badge);
+  font-weight: var(--font-weight-shop-badge);
+  letter-spacing: var(--letter-spacing-shop-badge);
   text-transform: uppercase;
   padding: 4px 10px;
+  z-index: 1;
+}
+
+.availability-badge {
+  margin: 0.75rem 0 0;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-size-shop-availability);
+  line-height: var(--line-height-shop-availability);
   z-index: 1;
 }
 
@@ -57,14 +70,14 @@
   position: absolute;
   bottom: 12px;
   right: 12px;
-  background: rgba(10, 10, 10, 0.75);
+  background: var(--color-shop-variant-overlay);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  color: #FAF3E0;
-  border: 1px solid rgba(255, 187, 0, 0.25);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
+  color: var(--color-shop-variant-text);
+  border: 1px solid var(--color-shop-variant-border);
+  font-size: var(--font-size-shop-variant);
+  font-weight: var(--font-weight-shop-variant);
+  letter-spacing: var(--letter-spacing-shop-variant);
   text-transform: uppercase;
   padding: 4px 10px;
   z-index: 1;
@@ -77,27 +90,41 @@
   flex: 1;
 }
 
+.customized-body {
+  padding: 0.75rem 1rem 1rem;
+}
+
+.card-customization {
+  display: block;
+  width: 100%;
+  height: 100%;
+  flex: 1;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+}
+
 .name {
-  font-family: Georgia, serif;
-  font-size: 1.175rem;
+  font-family: var(--font-shop-card-title);
+  font-size: var(--font-size-shop-card-title);
   color: var(--color-text);
   margin: 0 0 0.3rem;
-  letter-spacing: 0.01em;
-  line-height: 1.3;
+  letter-spacing: var(--letter-spacing-shop-card-title);
+  line-height: var(--line-height-shop-card-title);
 }
 
 .price {
-  font-family: Georgia, serif;
-  font-size: 1.05rem;
-  color: var(--color-gold);
-  font-weight: 400;
+  font-family: var(--font-shop-price);
+  font-size: var(--font-size-shop-price);
+  color: var(--color-shop-ruby);
+  font-weight: var(--font-weight-shop-price);
   margin: 0 0 0.5rem;
 }
 
 .description {
-  font-size: 0.875rem;
+  font-size: var(--font-size-shop-description);
   color: var(--color-text-muted);
-  line-height: 1.7;
+  line-height: var(--line-height-shop-description);
   margin: 0;
   flex: 1;
   display: -webkit-box;
@@ -113,23 +140,36 @@
 }
 
 .addbtn {
-  background: transparent;
-  color: var(--color-text);
-  border: 1px solid var(--color-border);
+  background: var(--color-shop-saffron);
+  color: var(--color-shop-ink);
+  border: 1px solid var(--color-shop-saffron);
   padding: 10px 0;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
+  font-size: var(--font-size-shop-action);
+  font-weight: var(--font-weight-shop-action);
+  letter-spacing: var(--letter-spacing-shop-action);
   text-transform: uppercase;
   cursor: pointer;
-  transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
   width: 100%;
 }
 
 .addbtn:hover {
-  background: var(--color-gold);
-  color: #0A0A0A;
-  border-color: var(--color-gold);
+  background: var(--color-shop-ruby-hover);
+  color: var(--color-shop-ruby-ink);
+  border-color: var(--color-shop-ruby-hover);
+  transform: translateY(-1px);
+}
+
+.addbtn:focus-visible,
+.qty-btn:focus-visible {
+  outline: 3px solid var(--color-shop-ruby);
+  outline-offset: 3px;
+}
+
+.addbtn:disabled,
+.qty-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.72;
 }
 
 
@@ -146,22 +186,22 @@
   background: transparent;
   border: none;
   color: var(--color-text);
-  font-size: 1.375rem;
-  font-weight: 300;
+  font-size: var(--font-size-shop-quantity-button);
+  font-weight: var(--font-weight-shop-quantity-button);
   padding: 6px 14px;
   cursor: pointer;
   transition: color 0.2s ease;
-  line-height: 1;
+  line-height: var(--line-height-shop-quantity-button);
   flex-shrink: 0;
 }
 
 .qty-btn:hover {
-  color: var(--color-gold);
+  color: var(--color-shop-ruby);
 }
 
 .qty {
-  font-family: Georgia, serif;
-  font-size: 1rem;
+  font-family: var(--font-shop-quantity);
+  font-size: var(--font-size-shop-quantity);
   color: var(--color-text);
   min-width: 40px;
   text-align: center;

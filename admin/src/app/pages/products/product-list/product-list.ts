@@ -18,7 +18,7 @@ export class ProductList implements OnInit {
   season = seasonState;
 
   ngOnInit() { this.load(); }
-  load() { this.svc.list().subscribe({ next: p => this.products.set(p), error: () => this.error.set('Could not load products.') }); }
+  load() { this.svc.list().subscribe({ next: p => this.products.set(p.filter(product => product.type === 'box')), error: () => this.error.set('Could not load boxes.') }); }
   remove(p: Product) {
         if (!confirm(`Delete "${p.name.en}"? This cannot be undone.`)) return;
     this.svc.remove(p.id).subscribe({ next: () => this.load(), error: () => this.error.set('Could not delete the product.') });

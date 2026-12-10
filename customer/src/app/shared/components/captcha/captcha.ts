@@ -22,6 +22,9 @@ export class Captcha implements AfterViewInit, OnDestroy {
 
   private platformId = inject(PLATFORM_ID);
   private widgetId: string | null = null;
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private attempts = 0;
+  private destroyed = false;
 
   ngAfterViewInit() {
     if (!isPlatformBrowser(this.platformId)) return;
@@ -34,6 +37,7 @@ export class Captcha implements AfterViewInit, OnDestroy {
         sitekey: TURNSTILE_SITE_KEY,
         callback: (token: string) => this.solved.emit(token),
         'expired-callback': () => this.expired.emit(),
+        'error-callback': () => this.expired.emit(),
       });
     });
   }
@@ -43,11 +47,21 @@ export class Captcha implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy() {
-    if (this.widgetId) turnstile.remove(this.widgetId);
+    this.destroyed = true;
+    if (this.timer) clearTimeout(this.timer);
+    if (this.widgetId) {
+      turnstile.remove(this.widgetId);
+      this.widgetId = null;
+    }
   }
 
   private whenReady(run: () => void) {
+    if (this.destroyed) return;
     if (typeof turnstile !== 'undefined') return run();
-    setTimeout(() => this.whenReady(run), 100);
+    if (++this.attempts > 100) {
+      this.configurationError.set('CAPTCHA could not be loaded. Check your connection or disable content blockers, then reload.');
+      return;
+    }
+    this.timer = setTimeout(() => this.whenReady(run), 100);
   }
 }

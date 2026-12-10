@@ -1,6 +1,6 @@
 <div class="checkoutpage">
   <div class="checkoutheader">
-    <a routerLink="/" class="checkoutlogo">Bonbon Boutique</a>
+    <a routerLink="/" class="checkoutlogo">Cocoa</a>
     <h1 class="checkouttitle">{{ 'checkout' | translate }}</h1>
   </div>
 
@@ -9,40 +9,67 @@
     <div class="checkoutform-wrap">
       
       @if (error()) {
-        <div class="formerror">{{ error() }}</div>
+        <app-error [message]="error()" />
+        @if (retryOrderId()) {
+          <a class="haveaccount" routerLink="/orders">{{ lang.isArabic() ? 'عرض الطلب وإعادة محاولة الدفع' : 'View order and retry payment' }}</a>
+        }
       }
       @if (success()) {
-        <div class="authsuccess" style="margin-bottom: 1.5rem;">{{ success() }}</div>
+       <app-error type="success" [message]="success()" />
       }
 
-      @if (step() === 'checkout') {
-        <form class="checkoutform" (ngSubmit)="handleCheckoutSubmit()">
+      <form class="checkoutform" (ngSubmit)="handleCheckoutSubmit()">
 
           <div class="formsection">
             <h3 class="sectiontitle">{{ 'deliveryDetails' | translate }}</h3>
 
-            <div class="formgroup">
-              <label>{{ 'fullName' | translate }} <span class="req">*</span></label>
-              <input type="text" [placeholder]="'fullName' | translate" [(ngModel)]="form.name" name="name" required />
-            </div>
+            <div class="formgroup delivery-location-group">
+              <label>{{ lang.isArabic() ? 'موقع التوصيل' : 'Delivery location' }} <span class="req">*</span></label>
 
-            <div class="formgroup">
-              <label>{{ 'phoneNumber' | translate }} <span class="req">*</span></label>
-              <input type="tel" placeholder="+20 1XX XXX XXXX" [(ngModel)]="form.phone" name="phone" required />
-            </div>
+              @if (form.address) {
+                <div class="selected-address" role="status">
+                  <span class="selected-address-icon" aria-hidden="true">⌖</span>
+                  <div>
+                    <strong>{{ lang.isArabic() ? 'العنوان المحدد' : 'Selected address' }}</strong>
+                    <p>{{ form.address }}</p>
+                  </div>
+                </div>
+              }
 
-            <div class="formgroup">
-              <label>{{ 'streetAddress' | translate }} <span class="req">*</span></label>
-              <input type="text" [placeholder]="'streetAddress' | translate" [(ngModel)]="form.address" name="address" required />
+              @if (mapLoading()) {
+                <div class="map-status">{{ lang.isArabic() ? 'جاري تحميل الخريطة...' : 'Loading map...' }}</div>
+              } @else if (mapUnavailable()) {
+                <div class="map-status">{{ lang.isArabic() ? 'الخريطة غير متاحة حالياً.' : 'Map is currently unavailable.' }}</div>
+              } @else {
+                <div class="map-preview">
+                  <div
+                    #deliveryMap
+                    class="delivery-map"
+                    [attr.aria-label]="lang.isArabic() ? 'خريطة موقع التوصيل' : 'Delivery location map'">
+                  </div>
+                  <div class="map-preview-footer">
+                    <span>{{ lang.isArabic() ? 'اسحب الدبوس أو اضغط على الخريطة لتحديد موقعك' : 'Drag the pin or tap the map to select your location' }}</span>
+                    @if (latitude() !== null && longitude() !== null) {
+                      <a
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        [href]="'https://www.google.com/maps/search/?api=1&query=' + latitude() + ',' + longitude()">
+                        {{ lang.isArabic() ? 'فتح في خرائط Google' : 'Open in Google Maps' }}
+                      </a>
+                    }
+                  </div>
+                </div>
+              }
             </div>
 
             <div class="formrow">
               <div class="formgroup">
                 <label>{{ 'city' | translate }} <span class="req">*</span></label>
-                <select [(ngModel)]="form.city" name="city" required>
-                  <option value="" disabled selected>{{ 'city' | translate }}</option>
-                  <option value="Alexandria">{{ lang.isArabic() ? 'الإسكندرية' : 'Alexandria' }}</option>
-                  <option value="Cairo">{{ lang.isArabic() ? 'القاهرة' : 'Cairo' }}</option>
+                <select [(ngModel)]="form.city" name="city" (ngModelChange)="onCityChange()" required>
+                  <option value="" disabled>{{ 'city' | translate }}</option>
+                  @for (city of cities(); track city.id) {
+                    <option [value]="city.name.en">{{ lang.isArabic() ? (city.name.ar || city.name.en) : city.name.en }}</option>
+                  }
                 </select>
               </div>
               <div class="formgroup">
@@ -59,86 +86,67 @@
 
           <div class="formgroup">
             <label>{{ 'deliveryDate' | translate }} <span class="req">*</span></label>
-            <input
-              type="date"
-              [(ngModel)]="form.deliveryDate"
-              name="deliveryDate"
-              [min]="minDate"
-              (change)="onDateChange()"
-              required />
-            <span class="datehint">{{ 'dateHint' | translate }}</span>
+            @if (availabilityLoading()) {
+              <p class="datehint">{{ lang.isArabic() ? 'جاري تحميل مواعيد التوصيل...' : 'Loading delivery availability...' }}</p>
+            } @else if (minDate()) {
+              <div class="delivery-calendar">
+                <div class="calendar-header">
+                  <button type="button" (click)="moveCalendarMonth(-1)" [attr.aria-label]="lang.isArabic() ? 'الشهر السابق' : 'Previous month'">‹</button>
+                  <strong>{{ calendarMonthLabel }}</strong>
+                  <button type="button" (click)="moveCalendarMonth(1)" [attr.aria-label]="lang.isArabic() ? 'الشهر التالي' : 'Next month'">›</button>
+                </div>
+                <div class="calendar-weekdays" [attr.aria-hidden]="true">
+                  @for (weekday of (lang.isArabic() ? ['أ','ث','ر','خ','ج','س','ح'] : ['S','M','T','W','T','F','S']); track $index) {
+                    <span>{{ weekday }}</span>
+                  }
+                </div>
+                <div class="calendar-grid">
+                  @for (date of calendarDays; track $index) {
+                    @if (date) {
+                      <button
+                        type="button"
+                        [class.selected]="form.deliveryDate === date"
+                        [class.blocked]="isDateBlocked(date) || date < minDate() || (maxDate() && date > maxDate())"
+                        [disabled]="!isDateSelectable(date)"
+                        [attr.aria-label]="date"
+                        (click)="selectDeliveryDate(date)">
+                        {{ dateKeyToDate(date).getDate() }}
+                      </button>
+                    } @else {
+                      <span></span>
+                    }
+                  }
+                </div>
+              </div>
+            } @else {
+              <p class="datehint">{{ lang.isArabic() ? 'تعذر تحميل التواريخ المتاحة.' : 'Could not load available delivery dates.' }}</p>
+            }
           </div>
 
           @if (!auth.isLoggedIn()) {
-            <div class="formsection">
-              <label class="checkboxlabel" (click)="toggleCreateAccount()">
-                <div class="checkbox" [class.checked]="createAccount()">
-                  @if (createAccount()) { ✓ }
-                </div>
-                <span>{{ 'createAccount' | translate }}</span>
-              </label>
+            <p class="haveaccount">{{ lang.isArabic() ? 'سجّل الدخول أو أنشئ حساباً قبل إتمام الطلب.' : 'Log in or create an account before checkout.' }} <a [routerLink]="['/login']" [queryParams]="{ returnUrl: '/checkout' }">{{ 'login' | translate }}</a> · <a [routerLink]="['/register']" [queryParams]="{ redirectUrl: '/checkout' }">{{ lang.isArabic() ? 'إنشاء حساب' : 'Create account' }}</a></p>
+          }
 
-              @if (createAccount()) {
-                <div class="formrow" style="margin-top: 1rem;">
-                  <div class="formgroup">
-                    <label>{{ 'password' | translate }} <span class="req">*</span></label>
-                    <input type="password" [placeholder]="'passwordHint' | translate" [(ngModel)]="form.password" name="password" />
-                  </div>
-                  <div class="formgroup">
-                    <label>{{ 'confirmPassword' | translate }} <span class="req">*</span></label>
-                    <input type="password" [placeholder]="'confirmPassword' | translate" [(ngModel)]="form.confirmPassword" name="confirmPassword" />
-                  </div>
-                </div>
-                <p class="haveaccount">{{ 'haveAccount' | translate }} <a routerLink="/login">{{ 'login' | translate }}</a></p>
-              }
-            </div>
+          <div class="payment-methods" role="group" [attr.aria-label]="lang.isArabic() ? 'طريقة الدفع' : 'Payment method'">
+            @if (cardAvailable()) {
+              <button type="button" class="paymobbtn" [class.selected]="paymentMethod() === 'card'" [attr.aria-pressed]="paymentMethod() === 'card'" (click)="paymentMethod.set('card')">
+                <span class="card-symbol" aria-hidden="true">▰</span>
+                {{ lang.isArabic() ? 'بطاقة ائتمان أو خصم عبر Paymob' : 'Credit or debit card via Paymob' }}
+              </button>
+            }
+            <button type="button" class="paymobbtn" [class.selected]="paymentMethod() === 'cash_on_delivery'" [attr.aria-pressed]="paymentMethod() === 'cash_on_delivery'" (click)="paymentMethod.set('cash_on_delivery')">
+              {{ lang.isArabic() ? 'الدفع نقداً عند الاستلام' : 'Cash on delivery' }}
+            </button>
+          </div>
+          @if (!cardAvailable()) {
+            <p class="payment-note">{{ lang.isArabic() ? 'الدفع بالبطاقة غير متاح حالياً.' : 'Card payment is not available right now.' }}</p>
           }
 
           <button type="submit" class="placeorderbtn" [disabled]="loading() || cart.cartItems().length === 0">
-            {{ loading() ? ('loading' | translate) : ('placeOrder' | translate) + ' - ' + (total | currency) }}
+            {{ loading() ? ('loading' | translate) : (paymentMethod() === 'card' ? (lang.isArabic() ? 'ادفع بالبطاقة' : 'Pay by card') : ('placeOrder' | translate)) + ' - ' + (total | currency) }}
           </button>
-
-          <button type="button" class="paymobbtn" [disabled]="loading() || cart.cartItems().length === 0" (click)="notifyCardPaymentUnavailable()">
-            <span class="card-symbol" aria-hidden="true">▰</span>
-            {{ lang.isArabic() ? 'الدفع بالبطاقة عبر Paymob' : 'Pay by card with Paymob' }}
-          </button>
-          <p class="payment-note">
-            {{ lang.isArabic() ? 'الدفع بالبطاقة غير متاح حالياً.' : 'Card payments are not available yet.' }}
-          </p>
 
         </form>
-      }
-
-      @if (step() === 'sms') {
-        <form class="checkoutform" (ngSubmit)="submitVerificationCode()">
-          <div class="formsection">
-            <h3 class="sectiontitle">{{ lang.isArabic() ? 'تأكيد رقم الهاتف' : 'Verify Phone Number' }}</h3>
-            <p class="stepinfo" style="margin-bottom: 1.5rem; color: #666; font-size: 0.95rem;">
-              {{ lang.isArabic() ? 'أدخل رمز التحقق المرسل إلى رقم هاتفك' : 'Enter the verification code sent to your phone' }} 
-              <strong>{{ form.phone }}</strong>
-            </p>
-
-            <div class="formgroup">
-              <label>{{ lang.isArabic() ? 'رمز التحقق' : 'Verification Code' }}</label>
-              <input
-                type="text"
-                placeholder="XXXX"
-                [(ngModel)]="verificationCode"
-                name="verificationCode"
-                maxlength="6"
-                required />
-            </div>
-          </div>
-
-          <button type="submit" class="placeorderbtn" [disabled]="loading()">
-            {{ loading() ? ('placingOrder' | translate) : (lang.isArabic() ? 'تأكيد وإتمام الطلب' : 'Verify & Complete Order') }}
-          </button>
-
-          <button type="button" class="authbtn-ghost" style="margin-top: 1rem; width: 100%;" (click)="resendVerificationCode()">
-            {{ lang.isArabic() ? 'إعادة إرسال الرمز' : 'Resend Code' }}
-          </button>
-        </form>
-      }
 
     </div>
 
@@ -146,8 +154,7 @@
       <h3 class="sectiontitle">{{ 'orderSummary' | translate }}</h3>
 
       <div class="summaryitems">
-        @for (item of cart.cartItems(); track item.product.id) {
-          <div class="summaryitem">
+        @for (item of cart.cartItems(); track item.cartItemId) {          <div class="summaryitem">
             <img [src]="item.product.image" [alt]="lang.isArabic() && item.product.nameAr ? item.product.nameAr : item.product.name" class="summaryimg">
             <div class="summarydetails">
               <p class="summaryname">

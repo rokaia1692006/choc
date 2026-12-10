@@ -47,7 +47,10 @@ chooseFlavour: string;
   preparingNotice: string;
 
   statusPending: string;
+  statusAccepted: string;
   statusPreparing: string;
+  statusOutForDelivery: string;
+  statusDone: string;
   statusDelivered: string;
   statusCancelled: string;
  
@@ -124,7 +127,7 @@ export const en: Translations = {
   addToCart: 'Add to Cart', outOfStock: 'Out of Stock',
   "aboutUsTitle": "About Us",
   "aboutUsDescription": "We craft premium, artisanal chocolates designed to elevate your senses. Every single piece is meticulously handmade using the world's finest cocoa, exquisite local flavors, and an uncompromised passion for perfection. Discover a legacy of luxury sweet tasting.",
-  "aboutUsImgAlt": "Premium chocolate gift box illustration",
+  "aboutUsImgAlt": "Chocolate being poured into a confectionery mold",
   cart: 'Cart', emptyCart: 'Your cart is empty', checkout: 'Checkout',
   remove: 'Remove', total: 'Total', subtotal: 'Subtotal', delivery: 'Delivery',
   deliveryDetails: 'Delivery Details', fullName: 'Full Name',
@@ -138,7 +141,8 @@ export const en: Translations = {
   cancelOrder: 'Cancel Order', cancelling: 'Cancelling...',
   cancelHint: "You can cancel while your order hasn't started being prepared.",
   preparingNotice: 'Your order is being prepared and will be delivered on',
-  statusPending: 'Pending', statusPreparing: 'Being Prepared',
+  statusPending: 'Pending', statusAccepted: 'Accepted', statusPreparing: 'Being Prepared',
+  statusOutForDelivery: 'Out for delivery', statusDone: 'Done',
   statusDelivered: 'Delivered', statusCancelled: 'Cancelled',
   forgotPassword: 'Forgot Password', resetPassword: 'Password Reset',
   sendCode: 'Send Code', verifyCode: 'Verify Code',
@@ -196,7 +200,7 @@ const ar: Translations = {
   
   "aboutUsTitle": "من نحن",
   "aboutUsDescription": "نحن نصنع شوكولاتة فاخرة ومصنوعة يدويًا بدقة لتثير حواسك. كل قطعة فريدة ومصممة بعناية فائقة باستخدام أجود أنواع الكاكاو في العالم، ممزوجة بنكهات محلية ساحرة وشغف لا يساوم على الجودة والكمال. اكتشف معنا مفهومًا جديدًا للفخامة.",
-  "aboutUsImgAlt": "صندوق هدايا شوكولاتة فاخر",
+  "aboutUsImgAlt": "صب الشوكولاتة في قالب للحلويات",
 
   home: 'الرئيسية', shop: 'المتجر', login: 'تسجيل الدخول', register: 'إنشاء حساب',
   myOrders: 'طلباتي', myAccount: 'حسابي', signOut: 'تسجيل الخروج',
@@ -216,7 +220,8 @@ const ar: Translations = {
   featuredProducts: 'منتجاتنا المميزة',
   cancelHint: 'يمكنك الإلغاء ما لم تبدأ عملية التحضير.',
   preparingNotice: 'طلبك قيد التحضير وسيتم توصيله في',
-  statusPending: 'قيد الانتظار', statusPreparing: 'قيد التحضير',
+  statusPending: 'قيد الانتظار', statusAccepted: 'تم قبول الطلب', statusPreparing: 'قيد التحضير',
+  statusOutForDelivery: 'خرج للتوصيل', statusDone: 'مكتمل',
   statusDelivered: 'تم التوصيل', statusCancelled: 'ملغي',
   forgotPassword: 'نسيت كلمة المرور', resetPassword: 'إعادة تعيين كلمة المرور',
   sendCode: 'إرسال الرمز', verifyCode: 'تحقق من الرمز',

@@ -1,0 +1,1 @@
+globalThis.CHOOC_API_URL ??= `${location.origin}/api`;

@@ -1,5 +1,5 @@
 <div class="max-w-5xl mx-auto px-6 py-8">
-  <h1 class="text-xl font-semibold text-stone-900">Build a bonbon or bar recipe</h1>
+  <h1 class="text-xl font-semibold text-stone-900">{{ build() ? 'Edit bonbon or bar build' : 'Build a bonbon or bar recipe' }}</h1>
 
   <app-error-line [message]="error()" />
 
@@ -18,6 +18,12 @@
             <option value="bar">Bar</option>
           </select>
         </label>
+        <label class="block text-sm">Customer status
+          <select class="field" [ngModel]="status()" (ngModelChange)="status.set($event)">
+            <option value="active">Active, available for boxes and shop</option>
+            <option value="draft">Draft, hidden from customers</option>
+          </select>
+        </label>
         <label class="block text-sm">Pieces one batch makes
           <input class="field" type="number" min="1" [(ngModel)]="d.yieldPieces">
         </label>
@@ -27,6 +33,17 @@
         <label class="block text-sm sm:col-span-2">Description (Arabic)
           <textarea class="field" dir="rtl" rows="2" maxlength="600" [(ngModel)]="d.description.ar"></textarea>
         </label>
+        <div class="sm:col-span-2">
+          <label class="block text-sm">Customer image
+            <input class="field" type="file" accept="image/jpeg,image/png,image/webp" (change)="uploadImage($event)">
+          </label>
+          <p class="text-sm text-stone-600">This image appears in the shop listing and when customers choose this bonbon or bar for a box. Use a JPG, PNG or WebP under 5 MB.</p>
+          @if (imageUrl()) {
+            <img class="mt-3 h-28 w-28 rounded object-cover" [src]="imageUrl()" alt="Customer product image preview">
+          } @else {
+            <p class="mt-2 text-sm text-red-800">Add a customer image before saving this build.</p>
+          }
+        </div>
       </div>
 
       <table class="w-full text-sm mt-8 border-t-2 border-stone-900">
@@ -76,7 +93,29 @@
         <div class="row"><dt>Ingredients</dt><span class="leader"></span><dd>{{ q.ingredientsCost | money }}</dd></div>
         <div class="row"><dt>Whole batch</dt><span class="leader"></span><dd>{{ q.batchCost | money }}</dd></div>
         <div class="row total"><dt>Ingredient cost per piece</dt><span class="leader"></span><dd>{{ q.costPerPiece | money }}</dd></div>
+        <div class="row total"><dt>Selling price per piece</dt><span class="leader"></span><dd>{{ selling | money }}</dd></div>
       </dl>
+
+      <label class="block text-sm mt-4">Profit (percent)
+        <input class="field" type="number" min="0" max="500" [(ngModel)]="d.profitPct">
+      </label>
+      <label class="block text-sm">Profit mode
+        <select class="field" [(ngModel)]="d.profitMode">
+          <option value="markup">Markup on cost</option>
+          <option value="margin">Margin on selling price</option>
+        </select>
+      </label>
+      <label class="block text-sm">Round price up to
+        <select class="field" [(ngModel)]="d.roundTo">
+          <option [ngValue]="0">No rounding</option>
+          <option [ngValue]="0.5">0.50</option>
+          <option [ngValue]="1">1</option>
+          <option [ngValue]="5">5</option>
+        </select>
+      </label>
+      <label class="block text-sm">Price override (optional)
+        <input class="field" type="number" min="0" step="0.01" [(ngModel)]="d.priceOverride">
+      </label>
 
       @for (p of q.problems; track p) {
         <p class="mt-3 text-sm text-red-800">{{ p }}</p>
@@ -86,7 +125,7 @@
       }
 
       <button type="button" class="btn w-full mt-5 py-2" [disabled]="!canSave || saving()" (click)="save()">
-        {{ saving() ? 'Saving' : 'Create bonbon / bar build' }}
+        {{ saving() ? 'Saving' : build() ? 'Save build' : 'Create bonbon / bar build' }}
       </button>
     </aside>
   </div>

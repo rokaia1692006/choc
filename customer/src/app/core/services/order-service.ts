@@ -1,9 +1,8 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Order, OrderStatus } from '../models/order';
 import { API_URL } from '../api.config';
-
+import { Order, PlaceOrderRequest, PlaceOrderResponse , OrderStatus, CartLineRequest, DeliveryAvailability, PaymentMethods } from '../models/order';
 @Injectable({ providedIn: 'root' })
 export class OrderService {
   private http = inject(HttpClient);
@@ -18,10 +17,27 @@ export class OrderService {
     return this.http.get<Order>(`${this.ordersUrl}/${encodeURIComponent(id)}/receipt`, { params });
   }
 
-  saveOrder(order: Omit<Order, 'id' | 'placedAt' | 'status' | 'cancelledAt'>): Observable<Order> {
-    return this.http.post<Order>(this.ordersUrl, order, { withCredentials: true });
+  placeOrder(request: PlaceOrderRequest, idempotencyKey: string): Observable<PlaceOrderResponse> {
+    return this.http.post<PlaceOrderResponse>(this.ordersUrl, request, {
+      withCredentials: true,
+      headers: new HttpHeaders({ 'Idempotency-Key': idempotencyKey }),
+    });
   }
 
+  getAvailability(request: {
+    lines: CartLineRequest[];
+    city?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+  }): Observable<any> {
+    return this.http.post<any>(`${API_URL}/delivery/availability`, request);
+  }
+  getPaymentMethods(): Observable<PaymentMethods> {
+    return this.http.get<PaymentMethods>(`${API_URL}/payments/paymob/methods`);
+  }
+  retryPayment(orderId: string): Observable<PlaceOrderResponse> {
+    return this.http.post<PlaceOrderResponse>(`${this.ordersUrl}/${encodeURIComponent(orderId)}/payment`, {}, { withCredentials: true });
+  }
   cancelOrder(orderId: string): Observable<Order> {
     return this.http.delete<Order>(`${this.ordersUrl}/${encodeURIComponent(orderId)}`, { withCredentials: true });
   }

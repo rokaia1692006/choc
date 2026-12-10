@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterModule } from '@angular/router';
@@ -19,14 +19,16 @@ import { Router } from '@angular/router';
   templateUrl: './cart.html',
   styleUrl: './cart.css'
 })
-export class Cart {
+export class Cart implements OnInit {
   activeProductForModal: Product | null = null;
   pendingBoxRepeat: CartItem | null = null;
   lang = inject(LanguageService);
 categoryService = inject(CategoryService); 
 
   constructor(public cartService: CartService, private router: Router) {}
-
+  ngOnInit() {
+    this.categoryService.load();
+  }
  displayName(product: any): string {
   if (product.isCustomVariant) {
     return this.lang.isArabic() && product.nameAr ? product.nameAr : product.name;
@@ -34,14 +36,11 @@ categoryService = inject(CategoryService);
   return this.lang.isArabic() && product.nameAr ? product.nameAr : product.name;
 }
 displayCategory(product: Product): string {
-  const firstId = product.categoryIds[0];
-const category = firstId != null ? this.categoryService.getById(firstId) : undefined;
-    const cat = product.categoryIds != null
-      ? this.categoryService.getById(product.categoryIds)
-      : undefined;
-    if (!cat) return product.category ?? '';
-    return this.lang.isArabic() ? cat.nameAr : cat.name;
-  }
+  const firstId = product.categoryIds?.[0];
+  const cat = firstId != null ? this.categoryService.getById(firstId) : undefined;
+  if (!cat) return product.category ?? '';
+  return this.lang.isArabic() ? cat.nameAr : cat.name;
+}
 increment(item: any) {
   if (item.product.mixedBox) {
     this.pendingBoxRepeat = item;

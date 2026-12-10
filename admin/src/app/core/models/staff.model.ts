@@ -1,8 +1,10 @@
+import { AdminRole } from './user.model';
+
 export interface StaffMember {
   id: string;
   name: string;
   email: string;
-  role: 'Staff';
+  role: AdminRole;
   isActive: boolean;
   createdAt: string;
 }
@@ -10,6 +12,7 @@ export interface StaffMember {
 export interface CreateStaffRequest {
   name: string;
   email: string;
+  role: AdminRole;
 }
 
 export interface StaffInvitationActivationRequest {

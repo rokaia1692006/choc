@@ -1,33 +1,40 @@
-<div class="productCard" role="link" tabindex="0" (click)="openProduct()" (keydown.enter)="openProduct()">
-  <div class="product-image">
-    <img [src]="product.image" alt="{{ product.name }}" class="image" loading="lazy" decoding="async">
-    @if (product.badge) {
-      <span class="badge">{{ displayBadge }}</span>
-    }
-    @if (product.mixedBox) {
-      <span class="has-variants">{{ "buildYourBox" | translate }}</span>
-    } @else if (product.variants?.length) {
-      <span class="has-variants">{{ product.variants!.length }} {{ 'flavours' | translate }}</span>
-    }
-  </div>
-  <div class="body">
-    <h3 class="name">{{ displayName }}</h3>
-    <p class="price">{{ product.price | currency }}</p>
-    <p class="description">{{ displayDescription }}</p>
-    <div class="card-actions">
-      @if (matchingCartQuantity === 0) {
-        <button class="addbtn" (click)="$event.stopPropagation(); onAddClick()">
-          {{ (product.variants?.length || product.mixedBox) ? ('chooseFlavour' | translate) : ('addToCart' | translate) }}
-        </button>
-      } @else {
-        <div class="qty-controls">
-          <button class="qty-btn" (click)="$event.stopPropagation(); remove()">-</button>
-          <span class="qty">{{ matchingCartQuantity }}</span>
-          <button class="qty-btn" (click)="$event.stopPropagation(); onAddClick()">+</button>
-        </div>
+<div class="productCard" role="link" tabindex="0" [attr.aria-label]="displayName" (click)="openProduct()" (keydown.enter)="openProduct()">
+  @if (cardCustomizationPreview; as customizationPreview) {
+    <iframe #customizationFrame class="card-customization" [title]="'Customized product card for ' + displayName" sandbox="allow-scripts" loading="lazy" referrerpolicy="no-referrer" [srcdoc]="customizationPreview"></iframe>
+  } @else {
+    <div class="product-image">
+      <img [src]="product.image" alt="{{ product.name }}" class="image" loading="lazy" decoding="async">
+      @if (product.badge) {
+        <span class="badge">{{ displayBadge }}</span>
+      }
+      @if (product.mixedBox) {
+        <span class="has-variants">{{ "buildYourBox" | translate }}</span>
+      } @else if (product.variants?.length) {
+        <span class="has-variants">{{ product.variants!.length }} {{ 'flavours' | translate }}</span>
       }
     </div>
-  </div>
+    <div class="body">
+      <h3 class="name">{{ displayName }}</h3>
+      <p class="price">{{ product.price | currency }}</p>
+      <p class="description">{{ displayDescription }}</p>
+      @if (availabilityMessage) {
+        <p class="availability-badge" role="status">{{ availabilityMessage }}</p>
+      }
+      <div class="card-actions">
+        @if (matchingCartQuantity === 0) {
+          <button class="addbtn" [disabled]="!isAvailable" (click)="$event.stopPropagation(); onAddClick()">
+            {{ isAvailable ? ((product.variants?.length || product.mixedBox) ? ('chooseFlavour' | translate) : ('addToCart' | translate)) : (lang.isArabic() ? 'غير متاح' : 'Unavailable') }}
+          </button>
+        } @else {
+          <div class="qty-controls">
+            <button class="qty-btn" (click)="$event.stopPropagation(); remove()">-</button>
+            <span class="qty">{{ matchingCartQuantity }}</span>
+            <button class="qty-btn" [disabled]="!isAvailable" (click)="$event.stopPropagation(); onAddClick()">+</button>
+          </div>
+        }
+      </div>
+    </div>
+  }
 
 </div>
 

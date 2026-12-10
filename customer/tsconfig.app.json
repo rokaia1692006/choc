@@ -4,7 +4,8 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "outDir": "./out-tsc/app",
-    "types": ["node"]
+    "rootDir": "..",
+    "types": ["node", "google.maps"]
   },
   "include": ["src/**/*.ts", "../output/contracts/**/*.ts"],
   "exclude": ["src/**/*.spec.ts"]

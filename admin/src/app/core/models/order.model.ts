@@ -1,1 +1,1 @@
-export type { OrderStatus, PaymentMethod, PaymentStatus, OrderLine, AdminOrder as Order, Paged } from '@contracts/order';
+export type { OrderStatus, PaymentMethod, PaymentStatus, OrderLine, DeliveryOrderLine, AdminOrder as Order, DeliveryOrder, Paged } from '@contracts/order';

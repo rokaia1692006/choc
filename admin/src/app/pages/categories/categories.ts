@@ -1,102 +1,78 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
-import { firstValueFrom } from 'rxjs';
-import { ProductService } from '../../core/services/product.service';
+import { Category } from '../../core/models/product.model';
+import { CategoryInput } from '../../core/models/category.model';
 import { CategoryService } from '../../core/services/category.service';
-import { Product, Category } from '../../core/models/product.model';
+import { ErrorLine } from '../../shared/components/error-line/error-line';
+
+const blank = (): CategoryInput => ({ name: { en: '', ar: '' }, sortOrder: 0, isActive: true });
+const valid = (c: CategoryInput) => c.name.en.trim().length > 0 && c.sortOrder >= 0;
+const bySort = (a: Category, b: Category) => a.sortOrder - b.sortOrder || a.id - b.id;
 
 @Component({
-  imports: [FormsModule],
   selector: 'app-categories',
-  styleUrl: './categories.css',
+  imports: [FormsModule, ErrorLine],
   templateUrl: './categories.html',
+  styleUrl: './categories.css',
 })
-export class Categories implements OnInit {
-  private productSvc = inject(ProductService);
-  private categorySvc = inject(CategoryService);
+export class CategoriesPage implements OnInit {
+  private api = inject(CategoryService);
 
-  products = signal<Product[]>([]);
-  categories = signal<Category[]>([]);
+  rows = signal<Category[]>([]);
   error = signal('');
+  draft: CategoryInput = blank();
 
-  target = signal<'new' | number>('new');
-  newNameEn = '';
-  newNameAr = '';
-  picked = signal<Set<number>>(new Set());
-  busy = signal(false);
-
-  canApply = computed(() =>
-    this.target() === 'new' ? !!this.newNameEn.trim() : true
-  );
-
-  ngOnInit() { this.load(); }
+  ngOnInit() {
+    this.load();
+  }
 
   load() {
-    this.productSvc.list().subscribe({
-      next: p => { this.products.set(p); this.syncPicked(); },
-      error: () => this.error.set('Could not load products.')
-    });
-    this.categorySvc.list().subscribe({
-      next: c => this.categories.set(c),
-      error: () => this.error.set('Could not load categories.')
+    this.api.list().subscribe({
+      next: r => this.rows.set(r),
+      error: () => this.error.set('Could not load categories. Reload the page.'),
     });
   }
 
-  onTargetChange(v: 'new' | number) {
-    this.target.set(v);
-    this.syncPicked();
-  }
-
-  private syncPicked() {
-    const t = this.target();
-    this.picked.set(new Set(
-      t === 'new' ? [] : this.products().filter(p => p.categoryIds?.includes(t)).map(p => p.id)
-    ));
-  }
-
-  togglePick(id: number) {
-    const s = new Set(this.picked());
-    s.has(id) ? s.delete(id) : s.add(id);
-    this.picked.set(s);
-  }
-
-  async applyCategory() {
-    this.busy.set(true);
-    this.error.set('');
-    try {
-      let categoryId: number;
-      if (this.target() === 'new') {
-        const created = await firstValueFrom(this.categorySvc.create({
-          name: { en: this.newNameEn.trim(), ar: this.newNameAr.trim() },
-          sortOrder: 0,
-          isActive: true,
-        }));
-        categoryId = created.id;
-      } else {
-        categoryId = this.target() as number;
-      }
-      await firstValueFrom(this.categorySvc.setCategoryProducts(categoryId, [...this.picked()]));
-      this.newNameEn = this.newNameAr = '';
-      this.target.set(categoryId);
-      this.load();
-    } catch {
-      this.error.set('Could not save the category. Please try again.');
-    } finally {
-      this.busy.set(false);
+  add() {
+    if (!valid(this.draft)) {
+      this.error.set('A category needs an English name.');
+      return;
     }
+    this.api.create(this.draft).subscribe({
+      next: made => {
+        this.rows.update(x => [...x, made].sort(bySort));
+        this.draft = blank();
+        this.error.set('');
+      },
+      error: e => this.fail(e, 'Could not add the category.'),
+    });
   }
 
-  async deleteCategory() {
-    const t = this.target();
-    if (t === 'new') return;
-    const name = this.categories().find(c => c.id === t)?.name.en;
-    if (!confirm(`Delete category "${name}"? Products stay, they just lose this category.`)) return;
-    try {
-      await firstValueFrom(this.categorySvc.remove(t));
-      this.target.set('new');
+  save(c: Category) {
+    if (!valid(c)) {
+      this.error.set('A category needs an English name.');
       this.load();
-    } catch {
-      this.error.set('Could not delete the category.');
+      return;
     }
+    this.api.update(c.id, { name: c.name, sortOrder: c.sortOrder, isActive: c.isActive }).subscribe({
+      next: () => this.error.set(''),
+      error: e => {
+        this.fail(e, `Could not save ${c.name.en}.`);
+        this.load();
+      },
+    });
+  }
+
+  remove(c: Category) {
+    if (!confirm(`Delete ${c.name.en}? Its products stay but lose this category.`)) return;
+    this.api.remove(c.id).subscribe({
+      next: () => this.rows.update(x => x.filter(y => y.id !== c.id)),
+      error: e => this.fail(e, `Could not delete ${c.name.en}.`),
+    });
+  }
+
+  private fail(e: HttpErrorResponse, fallback: string) {
+    this.error.set(typeof e.error?.message === 'string' ? e.error.message : fallback);
   }
 }

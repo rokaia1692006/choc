@@ -2,15 +2,20 @@
   <header class="orders-header">
     <div>
       <h1>Orders</h1>
-      <p>{{ orders().length }} orders</p>
+      <p>{{ total() }} orders</p>
     </div>
-    <label class="filter-control">
-      <span>Status</span>
-      <select class="input" (change)="setFilter($any($event.target).value)">
-        <option value="">All</option>
-        @for (status of statuses; track status) { <option [value]="status">{{ status }}</option> }
-      </select>
-    </label>
+    @if (!isDeliveryStaff()) {
+      <label class="filter-control">
+        <span>Status</span>
+        <select class="input" (change)="setFilter($any($event.target).value)">
+          <option value="">All</option>
+          @for (status of statuses; track status) { <option [value]="status">{{ status }}</option> }
+        </select>
+      </label>
+    }
+    <button type="button" class="print-action" [disabled]="loadingPrint() || printing()" (click)="printAllActive()">
+      {{ loadingPrint() ? 'Preparing orders…' : printing() ? 'Print dialog open' : 'Print all active orders' }}
+    </button>
   </header>
 
   @if (error()) { <p class="err" role="alert">{{ error() }}</p> }
@@ -19,11 +24,11 @@
   } @else {
     <div class="table-scroll">
       <table class="tbl orders-table">
-        <thead><tr><th>Order</th><th>Customer</th><th>Delivery</th><th>Total</th><th>Pay</th><th>Status</th></tr></thead>
+        <thead><tr><th>Order</th><th>Customer</th><th>Delivery</th>@if (!isDeliveryStaff()) { <th>Total</th><th>Pay</th> }<th>Status</th><th>Print</th>@if (!isDeliveryStaff()) { <th>Actions</th> }</tr></thead>
         <tbody>
           @for (order of orders(); track order.id) {
-            <tr>
-              <td class="order-id">{{ order.id }}<small>{{ order.placedAt | date: 'd MMM, HH:mm' }}</small></td>
+            <tr class="clickable-row" (click)="openDetails(order)">
+              <td class="order-id">#{{ order.orderNumber }}<small>{{ order.placedAt | date: 'd MMM, HH:mm' }}</small></td>
               <td class="customer-cell">
                 <strong>{{ order.customerName }}</strong>
                 <small>{{ order.phone }}</small>
@@ -32,22 +37,137 @@
                   <summary>{{ order.lines.length }} items</summary>
                   @for (line of order.lines; track $index) {
                     <div class="order-line">{{ line.quantity }} × {{ line.name.en }}</div>
+                    @for (choice of line.selection; track $index) {
+                      <small class="choice-line">{{ choice.pieces * line.quantity }} × {{ choice.name.en }}</small>
+                    }
                   }
                   @if (order.notes) { <p class="order-note">{{ order.notes }}</p> }
                 </details>
               </td>
               <td>{{ order.deliveryDate | date: 'd MMM y' }}</td>
-              <td class="order-total">{{ order.total | currency: 'EGP' }}</td>
-              <td><span class="badge b-{{ order.paymentStatus }}">{{ order.paymentStatus }}</span></td>
+              @if (!isDeliveryStaff()) {
+                <td class="order-total">{{ order.total | currency: 'EGP' }}</td>
+                <td><span class="badge b-{{ order.paymentStatus }}">{{ order.paymentStatus }}</span></td>
+              }
               <td>
-                <select class="input status-select" [value]="order.status" (change)="change(order, $any($event.target).value)" [attr.aria-label]="'Status of order ' + order.id">
-                  @for (status of statuses; track status) { <option [value]="status">{{ status }}</option> }
-                </select>
+                <span class="badge b-{{ order.status }}">{{ statusLabel(order.status) }}</span>
+                @if (lastActor(order)) { <small>Last updated by {{ lastActor(order) }}</small> }
+                @if (!isDeliveryStaff() && nextStatuses(order).length) {
+                  <select class="input status-select" [value]="order.status" (click)="$event.stopPropagation()" (change)="change(order, $any($event.target).value)" [attr.aria-label]="'Update status of order ' + order.orderNumber">
+                    <option [value]="order.status">Set status</option>
+                    @for (status of nextStatuses(order); track status) { <option [value]="status">{{ statusLabel(status) }}</option> }
+                  </select>
+                }
               </td>
+              <td><button type="button" class="print-icon" (click)="$event.stopPropagation(); printOne(order)" [attr.aria-label]="'Print order ' + order.orderNumber">Print</button></td>
+              @if (!isDeliveryStaff()) {
+                <td>
+                  @if (canDelete(order)) {
+                    <button type="button" class="delete-order" (click)="$event.stopPropagation(); delete(order)">Delete</button>
+                  }
+                </td>
+              }
             </tr>
           }
         </tbody>
       </table>
     </div>
+    <nav class="orders-pagination" aria-label="Order pages">
+      <button type="button" class="print-icon" [disabled]="page() <= 1" (click)="previousPage()">Previous</button>
+      <span>Page {{ page() }} of {{ pageCount() }}</span>
+      <button type="button" class="print-icon" [disabled]="page() * 20 >= total()" (click)="nextPage()">Next</button>
+    </nav>
+  }
+
+  @if (selected(); as order) {
+    <div class="details-backdrop" (click)="closeDetails()">
+      <section class="details-modal" role="dialog" aria-modal="true" [attr.aria-label]="'Order #' + order.orderNumber" (click)="$event.stopPropagation()">
+        <header class="details-header">
+          <div>
+            <p>Order #{{ order.orderNumber }}</p>
+            <h2>{{ order.customerName }}</h2>
+          </div>
+          <button type="button" class="details-close" (click)="closeDetails()" aria-label="Close">×</button>
+        </header>
+        <button type="button" class="print-action" (click)="printOne(order)">Print order</button>
+
+        <div class="details-grid">
+          <div>
+            <h3>Customer</h3>
+            <p><strong>Phone:</strong> <a [href]="'tel:' + order.phone">{{ order.phone }}</a></p>
+            <p><strong>Address:</strong> {{ order.address }}</p>
+            @if (order.apartment) { <p><strong>Apartment:</strong> {{ order.apartment }}</p> }
+            <p><strong>City:</strong> {{ order.city }}</p>
+            <a class="map-action" target="_blank" rel="noopener noreferrer" [href]="googleMapsUrl(order)">Open delivery location in Google Maps</a>
+          </div>
+
+          <div>
+            <h3>{{ isDeliveryStaff() ? 'Delivery details' : 'Delivery & payment' }}</h3>
+            <p><strong>Date:</strong> {{ order.deliveryDate | date: 'd MMM y' }}</p>
+            <p><strong>Status:</strong> {{ statusLabel(order.status) }}</p>
+            @if (!isDeliveryStaff()) {
+              <p><strong>Payment:</strong> {{ order.paymentStatus }} · {{ order.paymentMethod }}</p>
+              <p><strong>Delivery fee:</strong> {{ order.deliveryFee | currency: 'EGP' }}</p>
+              <p><strong>Total:</strong> {{ order.total | currency: 'EGP' }}</p>
+            }
+          </div>
+        </div>
+
+        <h3>Items</h3>
+        @for (line of order.lines; track $index) {
+          <div class="details-line">
+            <div>
+              <span>{{ line.quantity }} × {{ line.name.en }}</span>
+              @for (choice of line.selection; track $index) {
+                <small class="choice-line">{{ choice.pieces * line.quantity }} × {{ choice.name.en }}</small>
+              }
+            </div>
+            @if (!isDeliveryStaff() && lineTotal(line) !== null) { <strong>{{ lineTotal(line) | currency: 'EGP' }}</strong> }
+          </div>
+        }
+
+        @if (order.notes) {
+          <div class="details-notes">
+            <strong>Customer notes</strong>
+            <p>{{ order.notes }}</p>
+          </div>
+        }
+      </section>
+    </div>
+  }
+
+  @if (printing()) {
+    <section class="print-layout" [class.print-grid]="printOrders().length > 1" [class.print-single]="printOrders().length === 1" aria-label="Printable active orders">
+      @for (order of printOrders(); track order.id) {
+        <article class="print-card">
+          <header class="print-card-header">
+            <strong>Order #{{ order.orderNumber }}</strong>
+            <span>{{ statusLabel(order.status) }}</span>
+          </header>
+          <div class="print-contact">
+            <strong>{{ order.customerName }}</strong>
+            <a [href]="'tel:' + order.phone">{{ order.phone }}</a>
+          </div>
+          <p><strong>Delivery:</strong> {{ order.deliveryDate | date: 'EEEE, d MMMM y' }}</p>
+          <p><strong>Address:</strong> {{ order.address }}@if (order.apartment) {, {{ order.apartment }}}; {{ order.city }}</p>
+          <p><strong>Order placed:</strong> {{ order.placedAt | date: 'd MMM y, HH:mm' }}</p>
+          @if (order.deliveryLatitude != null && order.deliveryLongitude != null) {
+            <p><strong>Coordinates:</strong> {{ order.deliveryLatitude }}, {{ order.deliveryLongitude }}</p>
+          }
+          <div class="print-items">
+            <strong>Customer choices</strong>
+            @for (line of order.lines; track $index) {
+              <div class="print-item">
+                <span>{{ line.quantity }} × {{ line.name.en }}</span>
+                @for (choice of line.selection; track $index) {
+                  <small>{{ choice.pieces * line.quantity }} × {{ choice.name.en }}</small>
+                }
+              </div>
+            }
+          </div>
+          @if (order.notes) { <p class="print-notes"><strong>Delivery notes:</strong> {{ order.notes }}</p> }
+        </article>
+      }
+    </section>
   }
 </main>

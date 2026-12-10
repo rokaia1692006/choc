@@ -1,0 +1,105 @@
+<div class="settings-page">
+  <h1>Delivery & schedule settings</h1>
+
+  @if (error()) { <p class="error">{{ error() }}</p> }
+  @if (message()) { <p class="success">{{ message() }}</p> }
+
+  <nav class="settings-tabs" aria-label="Delivery settings sections">
+    <button type="button" [class.active]="activeTab() === 'delivery'" (click)="tabChanged('delivery')">Delivery</button>
+    <button type="button" [class.active]="activeTab() === 'cities'" (click)="tabChanged('cities')">Cities</button>
+  </nav>
+
+  @if (settings(); as s) {
+    <div [hidden]="activeTab() !== 'delivery'">
+      <section>
+        <h2>Origin location</h2>
+        @if (settings()?.originAddress; as originAddress) {
+          <div class="selected-origin" role="status">
+            <strong>Selected origin address</strong>
+            <p>{{ originAddress }}</p>
+          </div>
+        }
+        @if (mapUnavailable()) {
+          <p class="hint">The map is unavailable. Reload the page to try again.</p>
+        } @else {
+          <div class="origin-map-wrap">
+            @if (mapLoading()) { <p class="hint">Loading map...</p> }
+            <div #originMap class="origin-map"></div>
+            <p class="hint">Drag the pin or click the map. The city and address are filled automatically.</p>
+          </div>
+        }
+      </section>
+
+      <section>
+        <h2>Booking window</h2>
+        <div class="grid">
+          <label>Maximum days ahead<input type="number" min="1" max="366" [(ngModel)]="s.maxBookingDaysAhead" /></label>
+          <label>Minimum lead time (working days)<input type="number" min="0" max="365" [(ngModel)]="s.leadTimeDays" /></label>
+        </div>
+      </section>
+
+      <section>
+        <h2>Unavailable dates</h2>
+        <app-calender [closed]="closed()" (toggled)="toggleDay($event)" (monthChange)="loadMonth($event)" />
+      </section>
+
+      <section>
+        <h2>Delivery pricing</h2>
+        <div class="grid">
+          <label>Base fee<input type="number" min="0" step="0.01" [(ngModel)]="s.deliveryBaseFee" /></label>
+          <label>Minimum fee<input type="number" min="0" step="0.01" [(ngModel)]="s.deliveryMinimumFee" /></label>
+          <label>Fuel price per liter<input type="number" min="0" step="0.01" [(ngModel)]="s.fuelPricePerLiter" /></label>
+          <label>Vehicle km per liter<input type="number" min="0" step="0.01" [(ngModel)]="s.vehicleEfficiencyKmPerLiter" /></label>
+          <label>Price per km override<input type="number" min="0" step="0.01" [(ngModel)]="s.deliveryPricePerKm" /></label>
+        </div>
+        <p class="hint">If price per km is zero, fuel cost is calculated as fuel price ÷ vehicle efficiency.</p>
+      </section>
+
+      <button type="button" class="save" (click)="save()">Save delivery settings</button>
+    </div>
+
+    <div [hidden]="activeTab() !== 'cities'">
+      <section>
+        <h2>Delivery cities</h2>
+        <p class="hint">Only active cities appear for customers and on the map.</p>
+
+        <div class="city-selection">
+          <div #cityMap class="city-map"></div>
+          @if (cityDraft.name.en) {
+            <div class="selected-origin">
+              <strong>{{ cityDraft.name.en }}</strong>
+              <p dir="rtl">{{ cityDraft.name.ar }}</p>
+              <p>{{ cityMapAddress }}</p>
+            </div>
+          } @else {
+            <p class="hint">Click or drag the pin on the map to select a city.</p>
+          }
+        </div>
+
+        <div class="city-grid">
+          <label>Sort order<input type="number" min="0" [(ngModel)]="cityDraft.sortOrder" /></label>
+          <label>Fixed delivery fee<input type="number" min="0" step="0.01" [disabled]="!cityDraft.useFixedDeliveryFee" [(ngModel)]="cityDraft.deliveryFee" /></label>
+          <label class="check-row"><input type="checkbox" [(ngModel)]="cityDraft.useFixedDeliveryFee" /> Use fixed price for this city</label>
+          <label class="check-row"><input type="checkbox" [(ngModel)]="cityDraft.isActive" /> Active</label>
+          <button type="button" class="save" [disabled]="!cityDraft.name.en" (click)="addCity()">Add city</button>
+        </div>
+        <p class="hint">When fixed pricing is off, delivery uses the distance and fuel calculation from the Delivery tab.</p>
+
+        @for (city of cities(); track city.id) {
+          <div class="city-row">
+            <input maxlength="120" [(ngModel)]="city.name.en" aria-label="City name in English" />
+            <input maxlength="120" dir="rtl" [(ngModel)]="city.name.ar" aria-label="City name in Arabic" />
+            <input type="number" min="0" [(ngModel)]="city.sortOrder" aria-label="Sort order" />
+            <label class="check-row"><input type="checkbox" [(ngModel)]="city.useFixedDeliveryFee" /> Fixed price</label>
+            <input type="number" min="0" step="0.01" [disabled]="!city.useFixedDeliveryFee" [(ngModel)]="city.deliveryFee" aria-label="Fixed delivery fee" />
+            <label class="check-row"><input type="checkbox" [(ngModel)]="city.isActive" /> Active</label>
+            <button type="button" class="save" (click)="saveCity(city)">Save</button>
+            <button type="button" class="delete" (click)="removeCity(city)">Remove</button>
+          </div>
+        } @empty {
+          <p class="hint">No delivery cities have been added yet.</p>
+        }
+      </section>
+    </div>
+  }
+</div>

@@ -1,0 +1,22 @@
+<section class="delete-page">
+    <div class="delete_card">
+  <h1 class="title">Delete your account</h1>
+
+  @if (step() === 1) {
+    <p>This permanently removes your personal details and signs you out everywhere.
+       Your past orders may be kept for our records, but they will no longer be linked to you.
+       <strong>This can't be undone.</strong></p>
+    <p>We'll email a code to the address on your account to confirm it's you.</p>
+
+    <button class="delete_button" (click)="sendCode()" [disabled]="busy()">Send me a code</button>
+    <a class= "delete_cancel" routerLink="/profile">Cancel</a>
+  } @else {
+    <p>Enter the 6-digit code we sent to your email.</p>
+    <input class="in" [(ngModel)]="code" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" />
+    <button class="delete_button" (click)="confirm()" [disabled]="busy() || code.length !== 6">Delete my account</button>
+    <button type="button" (click)="sendCode()" [disabled]="busy()">Resend code</button>
+  }
+
+  @if (error()) { <app-error [message]="error()" /> }
+  </div>
+</section>

@@ -5,7 +5,7 @@
       <h2>Staff</h2>
       <p class="subtitle">Add and review staff accounts.</p>
     </div>
-    <span class="count">{{ staff().length }} staff</span>
+    <span class="count">{{ staff().length }} accounts</span>
   </header>
 
   @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
@@ -22,10 +22,12 @@
       <input id="staff-email" name="email" class="input" type="email" autocomplete="email"
              [(ngModel)]="email" required>
 
-      <div class="role-preview">
-        <span class="role-mark" aria-hidden="true">S</span>
-        <span><strong>Staff role</strong><small>Limited staff access</small></span>
-      </div>
+      <label class="field-label" for="staff-role">Access role</label>
+      <select id="staff-role" name="role" class="input" [(ngModel)]="role">
+        <option value="Staff">Staff: full operations, no access management</option>
+        <option value="DeliveryStaff">Delivery staff: read-only orders and addresses</option>
+        <option value="Admin">System admin: full access and access management</option>
+      </select>
       <button class="btn btn-primary add-button" type="submit" [disabled]="submitting()">
         {{ submitting() ? 'Sending invitation…' : 'Add staff' }}
       </button>
@@ -46,7 +48,7 @@
                 <tr>
                   <td>{{ member.name }}</td>
                   <td>{{ member.email }}</td>
-                  <td><span class="role-badge">Staff</span></td>
+                    <td><span class="role-badge">{{ member.role === 'DeliveryStaff' ? 'Delivery staff' : member.role === 'Admin' ? 'System admin' : 'Staff' }}</span></td>
                   <td><span class="status" [class.active]="member.isActive">{{ member.isActive ? 'Active' : 'Invitation pending' }}</span></td>
                   <td>
                     @if (!member.isActive) {

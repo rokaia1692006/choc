@@ -1,6 +1,6 @@
 import { LocalizedText } from './Localized';
 
-export type OrderStatus = 'pending' | 'preparing' | 'delivered' | 'cancelled';
+export type OrderStatus = 'pending' | 'accepted' | 'preparing' | 'out_for_delivery' | 'done' | 'delivered' | 'cancelled';
 export type PaymentMethod = 'card' | 'wallet' | 'cash_on_delivery';
 export type PaymentStatus = 'unpaid' | 'pending' | 'paid' | 'failed' | 'refunded';
 
@@ -25,7 +25,9 @@ export interface PlaceOrderRequest {
   deliveryDate: string;
   paymentMethod: PaymentMethod;
   lines: CartLineRequest[];
-  verificationToken: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  verificationToken?: string;
 }
 
 export interface OrderLine {
@@ -46,6 +48,8 @@ export interface Order {
   city: string;
   apartment: string;
   notes: string;
+  deliveryLatitude: number | null;
+  deliveryLongitude: number | null;
   lines: OrderLine[];
   subtotal: number;
   deliveryFee: number;
@@ -53,6 +57,8 @@ export interface Order {
   total: number;
   deliveryDate: string;
   status: OrderStatus;
+  orderNumber: number;
+  statusChanges: { previousStatus: OrderStatus | null; status: OrderStatus; actorName: string; actorRole: string; changedAt: string }[];
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   placedAt: string;
@@ -65,9 +71,38 @@ export interface AdminOrder extends Order {
   internalNotes: string;
 }
 
+export interface DeliveryOrder extends Omit<Order, 'paymentMethod' | 'paymentStatus' | 'subtotal' | 'deliveryFee' | 'tax' | 'total' | 'statusChanges' | 'cancelledAt' | 'lines'> {
+  paymentMethod?: never;
+  paymentStatus?: never;
+  subtotal?: never;
+  deliveryFee?: never;
+  tax?: never;
+  total?: never;
+  statusChanges?: never;
+  cancelledAt?: never;
+  lines: DeliveryOrderLine[];
+}
+
+export interface DeliveryOrderLine {
+  productId: number;
+  name: LocalizedText;
+  quantity: number;
+  selection: { bonbonId: number; name: LocalizedText; pieces: number }[];
+}
+
 export interface PlaceOrderResponse {
   order: Order;
   paymentUrl: string | null;
+}
+
+export interface DeliveryAvailability {
+  earliestDate: string;
+  blockedDates: string[];
+}
+
+export interface PaymentMethods {
+  cashOnDelivery: boolean;
+  card: boolean;
 }
 
 export interface Paged<T> {

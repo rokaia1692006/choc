@@ -1,52 +1,142 @@
+@import url('https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700&family=Amiri:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap');
 @import 'tailwindcss';
-@import '@angular/material/prebuilt-themes/deeppurple-amber.css';
+@import 'leaflet/dist/leaflet.css';
 
-@variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where(.dark, .dark *));
 
 
 :root {
-  --color-gold:           #d4a017;
-  --color-gold-light:     #f0c84a;
-  --color-gold-dark:      #8a6200;
-  --color-bg:             #fef5dc;
-  --color-bg-secondary:   #925a34;
-  --color-surface:        #fffdf5;
-  --color-border:         #c8a96a;
-  --color-text:           #2C1A0E;
-  --color-text-secondary: #fef5dc;
-  --color-text-muted:     #7a5c3a;
-  --color-accent:         #8a6200;
-  --color-accent-hover:   #5c4100;
-  --colorScheme:          light;
+  
+  --cacao-cacao-nib: #241812;
+  --cacao-ganache: #5B4A3E;
+  --cacao-warm-taupe: #A39283;
+  --cacao-bronze: #94693F;
+  --cacao-gold-leaf: #C9A76B;
+  --cacao-cocoa-butter: #F2EBE3;
+  --cacao-milk: #FAF7F3;
+
+  --color-gold: var(--cacao-gold-leaf);         
+  --color-gold-light: #D9C08F;
+  --color-gold-dark: var(--cacao-bronze);
+  --color-bg: var(--cacao-milk);
+  --color-bg-secondary: var(--cacao-cacao-nib); 
+  --color-surface: var(--cacao-cocoa-butter);
+  --color-border: #DACEBF;                      
+  --color-text: var(--cacao-cacao-nib);
+  --color-text-secondary: var(--cacao-milk);    
+  --color-text-muted: var(--cacao-ganache);
+  --color-accent: var(--cacao-bronze);
+  --color-accent-hover: var(--cacao-ganache);
+
+  --color-shop-ruby: var(--cacao-bronze);       
+  --color-shop-ruby-hover: var(--cacao-ganache);
+  --color-shop-ruby-ink: var(--cacao-milk);     
+  --color-shop-saffron: var(--cacao-gold-leaf);  
+  --color-shop-ink: var(--cacao-cacao-nib);
+  --color-shop-focus-ring: color-mix(in srgb, var(--cacao-bronze) 35%, transparent);
+  --color-shop-card-shadow: 0 12px 28px rgba(36, 24, 18, 0.08), 0 2px 6px rgba(36, 24, 18, 0.05);
+  --color-shop-variant-overlay: rgba(36, 24, 18, 0.78);
+  --color-shop-variant-text: var(--cacao-milk);
+  --color-shop-variant-border: rgba(201, 167, 107, 0.45);
+
+
+  --font-body: 'Alexandria', system-ui, sans-serif;
+  --font-headline-en: 'Cormorant Garamond', Georgia, serif;
+  --font-headline-ar: 'Amiri', serif;
+  --font-shop-title: var(--font-headline-en);
+  --font-shop-card-title: var(--font-headline-en);
+  --font-shop-price: var(--font-headline-en);
+  --font-shop-quantity: var(--font-headline-en);
+
+  --font-size-shop-title: clamp(2.25rem, 4.5vw, 3.75rem);
+  --font-size-shop-subtitle: 15px;
+  --font-size-shop-toolbar: 18px;
+  --font-size-shop-icon: 20px;
+  --font-size-shop-input: 16px;
+  --font-size-shop-count: 14px;
+  --font-size-shop-empty-icon: 48px;
+  --font-size-shop-empty-copy: 15px;
+  --font-size-shop-badge: 11px;
+  --font-size-shop-availability: 0.78rem;
+  --font-size-shop-variant: 11px;
+  --font-size-shop-card-title: 1.35rem;
+  --font-size-shop-price: 1.25rem;
+  --font-size-shop-description: 0.9375rem;
+  --font-size-shop-action: 0.75rem;
+  --font-size-shop-quantity-button: 1.5rem;
+  --font-size-shop-quantity: 1.125rem;
+
+  --font-weight-body: 400;
+  --font-weight-heading: 600;
+  --font-weight-shop-title: 600;
+  --font-weight-shop-card-title: 600;
+  --font-weight-shop-badge: 700;
+  --font-weight-shop-variant: 600;
+  --font-weight-shop-price: 700;
+  --font-weight-shop-action: 700;
+  --font-weight-shop-quantity-button: 500;
+  --font-weight-shop-quantity: 600;
+
+  --line-height-shop-availability: 1.3;
+  --line-height-shop-card-title: 1.25;
+  --line-height-shop-description: 1.7;
+  --line-height-shop-quantity-button: 1;
+  --letter-spacing-shop-title: 0.01em;
+  --letter-spacing-shop-input: 0.04em;
+  --letter-spacing-shop-badge: 0.12em;
+  --letter-spacing-shop-variant: 0.08em;
+  --letter-spacing-shop-action: 0.14em;
+  --letter-spacing-shop-card-title: 0;
+
+  --colorScheme: light;
 }
 
 :root.dark {
-  --color-gold:           #ffd000;
-  --color-gold-light:     #ffedb7;
-  --color-gold-dark:      #ffb300;
-  --color-bg:             #0A0A0A;
-  --color-bg-secondary:   #100700;
-  --color-surface:        #1A1A1A;
-  --color-border:         #3a3028;
-  --color-text:           #FAF3E0;
-  --color-text-secondary: #ffeca0;
-  --color-text-muted:     #b8976a;
-  --color-accent:         #e7b223;
-  --color-accent-hover:   #a99b00;
-  --colorScheme:          dark;
+  --color-gold: var(--cacao-gold-leaf);
+  --color-gold-light: #D9C08F;
+  --color-gold-dark: var(--cacao-bronze);
+  --color-bg: var(--cacao-cacao-nib);
+  --color-bg-secondary: #2E2019;
+  --color-surface: #2E2019;
+  --color-border: var(--cacao-ganache);
+  --color-text: var(--cacao-milk);
+  --color-text-secondary: var(--cacao-cocoa-butter);
+  --color-text-muted: #B8A898;                   
+  --color-accent: var(--cacao-gold-leaf);
+  --color-accent-hover: #D9C08F;
+
+  --color-shop-ruby: var(--cacao-gold-leaf);   
+  --color-shop-ruby-hover: #D9C08F;
+  --color-shop-ruby-ink: var(--cacao-cacao-nib);
+  --color-shop-saffron: var(--cacao-gold-leaf);
+  --color-shop-ink: var(--cacao-cacao-nib);
+  --color-shop-focus-ring: color-mix(in srgb, var(--cacao-gold-leaf) 40%, transparent);
+  --color-shop-card-shadow: 0 16px 36px rgba(0, 0, 0, 0.35), 0 4px 10px rgba(0, 0, 0, 0.2);
+  --color-shop-variant-overlay: rgba(36, 24, 18, 0.85);
+  --color-shop-variant-text: var(--cacao-milk);
+  --color-shop-variant-border: rgba(201, 167, 107, 0.4);
+
+  --font-weight-body: 400;
+  --colorScheme: dark;
 }
+
 
 *, *::before, *::after {
   box-sizing: border-box;
 }
 
 * {
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
 }
 
 html {
-  font-size: 116%;   
+  font-size: 116%;
+  color-scheme: light;
+}
+
+html:where(.dark) {
+  color-scheme: dark;
 }
 
 html[lang="ar"] {
@@ -56,8 +146,60 @@ html[lang="ar"] {
 body {
   color: var(--color-text);
   background-color: var(--color-bg);
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.6;
+  font-family: var(--font-body);
+  font-weight: var(--font-weight-body);
+  line-height: 1.65;
+}
+
+strong, b { font-weight: 600; }
+
+.mat-icon { display: inline-flex; width: 1em; height: 1em; align-items: center; justify-content: center; overflow: hidden; font-family: 'Material Icons'; font-size: 24px; font-style: normal; font-weight: normal; line-height: 1; letter-spacing: normal; text-transform: none; white-space: nowrap; direction: ltr; font-feature-settings: 'liga'; -webkit-font-feature-settings: 'liga'; }
+
+.logo img, .drawer-logo img { display: block; width: 140px; max-width: 100%; height: auto; }
+:root.dark .logo img, :root.dark .drawer-logo img { filter: brightness(0) invert(1); }
+
+h1, h2, h3 {
+  font-family: var(--font-headline-en);
+  font-weight: var(--font-weight-heading);
+  letter-spacing: 0.005em;
+  line-height: 1.15;
+}
+
+h1 { font-weight: 600; }
+h2 { font-weight: 600; }
+h3 { font-weight: 600; }
+
+
+h1 em, h2 em, h3 em { font-style: italic; font-weight: 500; color: var(--color-accent); }
+
+:lang(ar) h1, :lang(ar) h2, :lang(ar) h3 {
+  font-family: var(--font-headline-ar);
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+
+
+.eyebrow, .label {
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+a { color: var(--color-accent); text-underline-offset: 3px; }
+a:hover { color: var(--color-accent-hover); }
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--cacao-gold-leaf);
+  color: var(--cacao-cacao-nib);
 }
 
 
@@ -70,15 +212,25 @@ router-outlet + * {
   to   { opacity: 1; transform: translateY(0); }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  router-outlet + * { animation: none; }
+}
+
 .formgroup label {
-  font-size: 0.8125rem !important;
+  font-size: 0.875rem !important;
+  font-weight: 500;
 }
 
 .placeorderbtn,
 .summaryname,
 .haveaccount,
 .summaryrow {
-  font-size: 0.9375rem !important;
+  font-size: 1rem !important;
+}
+
+.placeorderbtn {
+  font-weight: 600;
+  letter-spacing: 0.04em;
 }
 
 .itemcontrols {
@@ -93,19 +245,20 @@ router-outlet + * {
 .qtybtn {
   border: none !important;
   color: var(--color-text-muted);
-  font-size: 1.25rem;
-  font-weight: 300;
+  font-size: 1.375rem;
+  font-weight: 500;
   transition: color 0.2s ease;
 }
 
 .qtybtn:hover {
-  color: var(--color-gold);
+  color: var(--color-accent);
   background: transparent !important;
 }
 
 .qty {
   border-left: none !important;
   border-right: none !important;
+  font-weight: 600;
 }
 
 .vp-qty-controls {
@@ -115,9 +268,11 @@ router-outlet + * {
 
 .vp-qty-btn {
   border: none !important;
+  font-weight: 500;
 }
 
 .vp-qty {
   border-left: none !important;
   border-right: none !important;
+  font-weight: 600;
 }
