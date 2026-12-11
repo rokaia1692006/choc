@@ -1,2 +1,1 @@
-export const TURNSTILE_SITE_KEY = '';
-export const GOOGLE_MAPS_KEY = '';
+export const TURNSTILE_SITE_KEY = '1x00000000000000000000AA';
