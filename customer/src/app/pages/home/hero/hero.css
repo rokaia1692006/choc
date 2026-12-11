@@ -71,3 +71,39 @@
 @media screen and (min-width: 1000px) {
   .title { width: min(42vw, 560px); }
 }
+
+@media screen and (max-width: 768px) {
+  .Hero {
+    height: auto;
+  }
+
+  .vid {
+    position: relative;
+    inset: auto;
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .content {
+    padding: 0.75rem;
+  }
+
+  .title {
+    width: min(34vw, 170px);
+    margin-bottom: 0.4rem;
+  }
+
+  .disc {
+    max-width: 90%;
+    font-size: 0.875rem;
+    line-height: 1.35;
+    margin-bottom: 0.75rem;
+  }
+
+  .btn {
+    padding: 9px 24px;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+  }
+}
