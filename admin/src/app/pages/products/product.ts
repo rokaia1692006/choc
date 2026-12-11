@@ -218,9 +218,10 @@ export class ProductPage implements OnInit {
         })
       ).subscribe({
         next: () => this.router.navigate(['/built-products']),
-        error: () => {
+        error: (error: HttpErrorResponse) => {
           this.saving.set(false);
-          this.error.set('The recipe was saved, but its image could not be attached. Edit the build and try again.');
+          const message = typeof error.error?.message === 'string' ? error.error.message : '';
+          this.error.set(message || 'The recipe was saved, but its image could not be attached. Edit the build and try again.');
         },
       }),
       error: (error: HttpErrorResponse) => {

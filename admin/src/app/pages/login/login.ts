@@ -65,7 +65,7 @@ export class Login {
             : e.status === 403
               ? 'The server blocked this sign-in request. Check the admin request header and CORS settings.'
               : e.status === 503
-                ? 'The verification email could not be sent. Check the backend SMTP settings.'
+                ? 'The verification email could not be sent. Check the backend email provider settings and logs.'
                 : e.status === 0
                   ? 'Unable to connect to the sign-in service. Check the backend URL, that the backend is running, and its CORS settings.'
                   : e.status >= 500

@@ -302,7 +302,14 @@ makeMain(i: number) {
     };
     this.saving.set(true); this.error.set('');
     const req = this.id ? this.svc.update(this.id, body) : this.svc.create(body);
-    req.subscribe({ next: () => this.router.navigate(['/products']), error: () => { this.saving.set(false); this.error.set('Could not save the product. Check the fields and try again.'); } });
+    req.subscribe({
+      next: () => this.router.navigate(['/products']),
+      error: (error: { error?: { message?: unknown } }) => {
+        this.saving.set(false);
+        const message = typeof error.error?.message === 'string' ? error.error.message : '';
+        this.error.set(message || 'Could not save the product. Check the fields and try again.');
+      },
+    });
   }
   get tooManyImages(): boolean {
   return this.images().length > this.MAX_IMAGES;
