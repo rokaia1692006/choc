@@ -9,6 +9,7 @@ import { PriceQuote } from '../../core/models/pricing.model';
 import { IngredientService } from '../../core/services/Ingredient.service';
 import { PricingService } from '../../core/services/pricing.service';
 import { ProductService } from '../../core/services/product.service';
+import { mediaUrl } from '../../core/api.config';
 import { ErrorLine } from '../../shared/components/error-line/error-line';
 import { MoneyPipe } from '../../shared/pipes/money-pipe';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -35,6 +36,7 @@ export class ProductPage implements OnInit {
   saving = signal(false);
   uploadingImage = signal(false);
   error = signal('');
+  mediaUrl = mediaUrl;
 
   d: RecipeProductDraft = {
     type: 'bonbon', name: { en: '', ar: '' }, description: { en: '', ar: '' },

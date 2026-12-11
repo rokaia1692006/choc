@@ -2,6 +2,7 @@ import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ProductService } from '../../../core/services/product.service';
+import { mediaUrl } from '../../../core/api.config';
 import { CardCustomizationService } from '../../../core/services/card-customization.service';
 import { CardCustomization } from '../../../core/models/card-customization.model';
 import { CategoryService } from '../../../core/services/category.service';
@@ -70,6 +71,7 @@ export class ProductForm implements OnInit {
   needsReprice = signal(false);
   saving = signal(false);
   error = signal('');
+  mediaUrl = mediaUrl;
   private productLoadVersion = 0;
   
   form = this.fb.nonNullable.group({

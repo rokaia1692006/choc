@@ -39,7 +39,7 @@
           </label>
           <p class="text-sm text-stone-600">This image appears in the shop listing and when customers choose this bonbon or bar for a box. Use a JPG, PNG or WebP under 5 MB.</p>
           @if (imageUrl()) {
-            <img class="mt-3 h-28 w-28 rounded object-cover" [src]="imageUrl()" alt="Customer product image preview">
+            <img class="mt-3 h-28 w-28 rounded object-cover" [src]="mediaUrl(imageUrl())" alt="Customer product image preview">
           } @else {
             <p class="mt-2 text-sm text-red-800">Add a customer image before saving this build.</p>
           }

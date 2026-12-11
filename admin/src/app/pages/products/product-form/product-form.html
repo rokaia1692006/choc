@@ -50,7 +50,7 @@
   <div class="acts">
     @for (u of images(); track u; let i = $index) {
       <span>
-        <img [src]="u" alt="Product image {{ i + 1 }}" width="80">
+        <img [src]="mediaUrl(u)" alt="Product image {{ i + 1 }}" width="80">
         @if (i === 0) { <strong>Main</strong> }
         @else { <button class="btn" type="button" (click)="makeMain(i)">Make main</button> }
         <button class="btn btn-danger" type="button" (click)="removeImage(i)">Remove</button>

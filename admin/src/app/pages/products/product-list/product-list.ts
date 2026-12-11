@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { ProductService } from '../../../core/services/product.service';
 import { Product } from '../../../core/models/product.model';
 import { seasonState } from '../../../core/models/product.utils';
+import { mediaUrl } from '../../../core/api.config';
 
 @Component({ 
   selector: 'app-product-list', 
@@ -16,6 +17,7 @@ export class ProductList implements OnInit {
   products = signal<Product[]>([]);
   error = signal('');
   season = seasonState;
+  mediaUrl = mediaUrl;
 
   ngOnInit() { this.load(); }
   load() { this.svc.list().subscribe({ next: p => this.products.set(p.filter(product => product.type === 'box')), error: () => this.error.set('Could not load boxes.') }); }
