@@ -67,6 +67,7 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       ADMIN_PROJECT: ${{ vars.CLOUDFLARE_ADMIN_PROJECT }}
       CUSTOMER_PROJECT: ${{ vars.CLOUDFLARE_CUSTOMER_PROJECT }}
+      API_ORIGIN: ${{ vars.API_ORIGIN }}
       DEPLOY_BRANCH: ${{ github.event_name == 'workflow_dispatch' && inputs.deployment_branch || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
@@ -87,7 +88,13 @@ jobs:
           test -n "$CLOUDFLARE_ACCOUNT_ID"
           test -n "$ADMIN_PROJECT"
           test -n "$CUSTOMER_PROJECT"
+          test -n "$API_ORIGIN"
           [[ "$DEPLOY_BRANCH" =~ ^[a-z0-9-]{1,28}$ ]]
+      - name: Configure admin API origin
+        run: |
+          node -e 'const url = new URL(process.env.API_ORIGIN); if (url.protocol !== "https:" || url.pathname !== "/" || url.search || url.hash || url.username || url.password) process.exit(1)'
+          printf '%s' "$API_ORIGIN" | npx --yes wrangler@4 pages secret put API_ORIGIN --project-name "$ADMIN_PROJECT" --env preview
+          printf '%s' "$API_ORIGIN" | npx --yes wrangler@4 pages secret put API_ORIGIN --project-name "$ADMIN_PROJECT" --env production
       - name: Deploy admin preview/site
         working-directory: admin
         run: npx --yes wrangler@4 pages deploy dist/admin/browser --project-name "$ADMIN_PROJECT" --branch "$DEPLOY_BRANCH"
