@@ -7,10 +7,12 @@ export interface PagesRequestContext {
   env: ApiProxyEnv;
 }
 
+const DEFAULT_API_ORIGIN = 'https://choc-demo-api-production-0a79ba06.up.railway.app';
+
 export async function proxyApiRequest(request: Request, env: ApiProxyEnv): Promise<Response> {
   let apiOrigin: URL;
   try {
-    apiOrigin = new URL(env.API_ORIGIN ?? '');
+    apiOrigin = new URL(env.API_ORIGIN || DEFAULT_API_ORIGIN);
   } catch {
     return unavailable(503);
   }
