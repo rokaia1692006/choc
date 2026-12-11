@@ -74,6 +74,8 @@ ScaffoldingReadMe.txt
 # Angular environment files
 **/src/environments/env.ts
 **/src/environments/env.*.ts
+!customer/src/environments/env.ts
+!customer/src/environments/env.development.ts
 **/src/environments/enviroment.ts
 **/src/environments/enviroment.*.ts
 **/src/environments/environment.ts
