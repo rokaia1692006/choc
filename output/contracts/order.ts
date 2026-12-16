@@ -28,10 +28,10 @@ export interface PlaceOrderRequest {
   lines: CartLineRequest[];
   latitude?: number | null;
   longitude?: number | null;
-  // Guest checkout: only required for card payments (the gateway needs one) or when createAccount is true.
+  // Guest checkout (not signed in): email and verificationToken are required. Without createAccount the token
+  // comes from confirming a "checkout"-purpose email OTP; with createAccount it must be "registration"-purpose.
   email?: string | null;
-  // Turns a guest order into a real account using the checkout details. password and verificationToken
-  // (from confirming the registration-purpose email OTP) are then required.
+  // Turns a guest order into a real account using the checkout details (password is then required).
   createAccount?: boolean;
   password?: string;
   verificationToken?: string;

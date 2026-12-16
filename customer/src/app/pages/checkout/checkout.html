@@ -146,12 +146,12 @@
                 <span>{{ lang.isArabic() ? 'إنشاء حساب بهذا الطلب (اختياري)' : 'Create an account with this order (optional)' }}</span>
               </label>
 
-              @if (wantsAccount()) {
-                @if (accountStep() === 'details') {
-                  <div class="formgroup">
-                    <label>{{ lang.isArabic() ? 'البريد الإلكتروني' : 'Email address' }} <span class="req">*</span></label>
-                    <input type="email" autocomplete="email" name="accountEmail" [placeholder]="'name@example.com'" [(ngModel)]="form.email" />
-                  </div>
+              @if (accountStep() === 'details') {
+                <div class="formgroup">
+                  <label>{{ lang.isArabic() ? 'البريد الإلكتروني' : 'Email address' }} <span class="req">*</span></label>
+                  <input type="email" autocomplete="email" name="accountEmail" [placeholder]="'name@example.com'" [(ngModel)]="form.email" />
+                </div>
+                @if (wantsAccount()) {
                   <div class="formrow">
                     <div class="formgroup">
                       <label>{{ 'password' | translate }} <span class="req">*</span></label>
@@ -162,28 +162,29 @@
                       <input type="password" autocomplete="new-password" name="accountConfirmPassword" [(ngModel)]="form.confirmPassword" />
                     </div>
                   </div>
-                  <app-captcha (solved)="onAccountCaptchaSolved($event)" (expired)="onAccountCaptchaExpired()" />
-                  <button type="button" class="paymobbtn" [disabled]="sendingAccountCode()" (click)="sendAccountCode()">
-                    {{ sendingAccountCode() ? (lang.isArabic() ? 'جاري الإرسال...' : 'Sending...') : (lang.isArabic() ? 'إرسال رمز التحقق' : 'Send verification code') }}
-                  </button>
-                } @else {
-                  <p class="datehint">{{ lang.isArabic() ? 'أدخل الرمز المرسل إلى' : 'Enter the code sent to' }} <strong>{{ form.email }}</strong></p>
-                  <div class="formgroup">
-                    <label>{{ lang.isArabic() ? 'رمز التحقق' : 'Verification code' }}</label>
-                    <input type="text" autocomplete="one-time-code" name="accountCode" [(ngModel)]="accountCode" />
-                  </div>
-                  <app-captcha (solved)="onAccountCaptchaSolved($event)" (expired)="onAccountCaptchaExpired()" />
-                  <div class="formrow">
-                    <button type="button" class="paymobbtn" (click)="backToAccountDetails()">{{ lang.isArabic() ? 'تعديل البيانات' : 'Edit details' }}</button>
-                    <button type="button" class="paymobbtn" [disabled]="sendingAccountCode() || !accountCaptchaToken" (click)="sendAccountCode()">{{ lang.isArabic() ? 'إعادة إرسال الرمز' : 'Resend code' }}</button>
-                  </div>
-                  <p class="datehint">{{ lang.isArabic() ? 'بعد التحقق، اضغط على زر إتمام الطلب بالأسفل لإنشاء حسابك وإرسال طلبك.' : 'Once verified, press "Place order" below to create your account and submit the order.' }}</p>
                 }
-              } @else if (paymentMethod() === 'card') {
+                <app-captcha (solved)="onAccountCaptchaSolved($event)" (expired)="onAccountCaptchaExpired()" />
+                <button type="button" class="paymobbtn" [disabled]="sendingAccountCode()" (click)="sendAccountCode()">
+                  {{ sendingAccountCode() ? (lang.isArabic() ? 'جاري الإرسال...' : 'Sending...') : (lang.isArabic() ? 'إرسال رمز التحقق' : 'Send verification code') }}
+                </button>
+              } @else {
+                <p class="datehint">{{ lang.isArabic() ? 'أدخل الرمز المرسل إلى' : 'Enter the code sent to' }} <strong>{{ form.email }}</strong></p>
                 <div class="formgroup">
-                  <label>{{ lang.isArabic() ? 'البريد الإلكتروني (للدفع بالبطاقة)' : 'Email address (for card payment)' }} <span class="req">*</span></label>
-                  <input type="email" autocomplete="email" name="guestEmail" [placeholder]="'name@example.com'" [(ngModel)]="form.email" />
+                  <label>{{ lang.isArabic() ? 'رمز التحقق' : 'Verification code' }}</label>
+                  <input type="text" autocomplete="one-time-code" name="accountCode" [(ngModel)]="accountCode" />
                 </div>
+                <app-captcha (solved)="onAccountCaptchaSolved($event)" (expired)="onAccountCaptchaExpired()" />
+                <div class="formrow">
+                  <button type="button" class="paymobbtn" (click)="backToAccountDetails()">{{ lang.isArabic() ? 'تعديل البيانات' : 'Edit details' }}</button>
+                  <button type="button" class="paymobbtn" [disabled]="sendingAccountCode() || !accountCaptchaToken" (click)="sendAccountCode()">{{ lang.isArabic() ? 'إعادة إرسال الرمز' : 'Resend code' }}</button>
+                </div>
+                <p class="datehint">
+                  @if (wantsAccount()) {
+                    {{ lang.isArabic() ? 'بعد التحقق، اضغط على زر إتمام الطلب بالأسفل لإنشاء حسابك وإرسال طلبك.' : 'Once verified, press "Place order" below to create your account and submit the order.' }}
+                  } @else {
+                    {{ lang.isArabic() ? 'أدخل الرمز ثم اضغط على زر إتمام الطلب بالأسفل.' : 'Enter the code, then press "Place order" below.' }}
+                  }
+                </p>
               }
 
               <p class="haveaccount">{{ lang.isArabic() ? 'لديك حساب بالفعل؟' : 'Already have an account?' }} <a (click)="savePendingCheckout()" [routerLink]="['/login']" [queryParams]="{ returnUrl: '/checkout' }">{{ 'login' | translate }}</a></p>

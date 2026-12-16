@@ -317,8 +317,10 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
             : 'Please verify your email above to finish creating your account before placing the order.');
           return;
         }
-      } else if (this.paymentMethod() === 'card' && !email) {
-        this.error.set(this.lang.isArabic() ? 'البريد الإلكتروني مطلوب للدفع بالبطاقة.' : 'An email address is required for card payments.');
+      } else if (this.accountStep() !== 'code' || !this.accountCode.trim()) {
+        this.error.set(this.lang.isArabic()
+          ? 'يرجى تأكيد بريدك الإلكتروني قبل إتمام الطلب.'
+          : 'Please verify your email above before placing the order.');
         return;
       }
     }
@@ -351,20 +353,19 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
     longitude: this.longitude()
   };
 
-  const creatingAccount = !this.auth.isLoggedIn() && this.wantsAccount();
+  const isGuest = !this.auth.isLoggedIn();
+  const creatingAccount = isGuest && this.wantsAccount();
   const email = this.form.email.trim();
 
-  const request$ = creatingAccount
-    ? this.auth.confirmVerification(email, 'registration', this.accountCode.trim()).pipe(
-        switchMap(verificationToken => this.order.placeOrder({
-          ...basePayload,
-          email,
-          createAccount: true,
-          password: this.form.password,
-          verificationToken
-        }, this.idempotencyKey))
+  // Guests always verify their email: "registration" when creating an account, otherwise "checkout".
+  const request$ = isGuest
+    ? this.auth.confirmVerification(email, creatingAccount ? 'registration' : 'checkout', this.accountCode.trim()).pipe(
+        switchMap(verificationToken => this.order.placeOrder(creatingAccount
+          ? { ...basePayload, email, createAccount: true, password: this.form.password, verificationToken }
+          : { ...basePayload, email, verificationToken },
+          this.idempotencyKey))
       )
-    : this.order.placeOrder({ ...basePayload, email: email || null }, this.idempotencyKey);
+    : this.order.placeOrder({ ...basePayload, email: null }, this.idempotencyKey);
 
   request$.pipe(
     finalize(() => this.loading.set(false))
@@ -384,6 +385,10 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
       this.success.set(order.id);
     },
     error: response => {
+      if (isGuest && !creatingAccount && response.status === 401) {
+        this.error.set(this.lang.isArabic() ? 'رمز التحقق غير صحيح أو منتهي الصلاحية. اطلب رمزاً جديداً.' : 'That code is invalid or expired. Request a new code and try again.');
+        return;
+      }
       if (creatingAccount && (response.status === 401 || response.status === 409)) {
         this.error.set(response.status === 409
           ? (this.lang.isArabic() ? 'هذا البريد الإلكتروني أو رقم الهاتف مسجل بالفعل. سجّل الدخول بدلاً من إنشاء حساب جديد.' : 'This email or phone number is already registered. Please log in instead of creating another account.')
@@ -416,11 +421,11 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
       this.error.set(this.lang.isArabic() ? 'يرجى إدخال بريد إلكتروني صحيح.' : 'Please enter a valid email address.');
       return;
     }
-    if (this.form.password.length < 8) {
+    if (this.wantsAccount() && this.form.password.length < 8) {
       this.error.set(this.lang.isArabic() ? 'يجب أن تتكون كلمة المرور من ٨ أحرف على الأقل.' : 'Password must be at least 8 characters.');
       return;
     }
-    if (this.form.password !== this.form.confirmPassword) {
+    if (this.wantsAccount() && this.form.password !== this.form.confirmPassword) {
       this.error.set(this.lang.isArabic() ? 'كلمات المرور غير متطابقة.' : 'Passwords do not match.');
       return;
     }
@@ -430,7 +435,7 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
     }
 
     this.sendingAccountCode.set(true);
-    this.auth.startVerification(email, 'registration', this.accountCaptchaToken).pipe(
+    this.auth.startVerification(email, this.wantsAccount() ? 'registration' : 'checkout', this.accountCaptchaToken).pipe(
       finalize(() => {
         this.sendingAccountCode.set(false);
         this.accountCaptchaToken = '';
