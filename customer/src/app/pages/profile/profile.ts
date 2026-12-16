@@ -5,6 +5,8 @@ import { CommonModule } from '@angular/common';
 import { AuthService } from '../../core/services/auth';
 import { LanguageService } from '../../core/services/language';
 import { Error } from 'src/app/shared/components/error/error';
+import { CityService } from 'src/app/core/services/city.service';
+import { City } from '@contracts/city';
 @Component({
   selector: 'app-profile',
   standalone: true,
@@ -16,6 +18,16 @@ export class Profile {
   auth = inject(AuthService);
   router = inject(Router);
   lang = inject(LanguageService); 
+  private cityService = inject(CityService);
+  cities = signal<City[]>([]);
+
+  constructor() {
+    // The city must be one of the delivery cities: the server rejects any other name.
+    this.cityService.list().subscribe({
+      next: cities => this.cities.set(cities),
+      error: () => this.cities.set([])
+    });
+  }
   editing = signal(false);
   saved = signal(false);
   error = signal<string | null>(null); 

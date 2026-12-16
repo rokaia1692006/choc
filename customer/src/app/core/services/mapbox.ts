@@ -44,7 +44,7 @@ export class MapboxService {
     + '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> '
     + '<strong><a href="https://www.mapbox.com/map-feedback/" target="_blank" rel="noopener">Improve this map</a></strong>';
 
-  async search(query: string, language: 'ar' | 'en', near?: { latitude: number; longitude: number }, signal?: AbortSignal): Promise<MapPlace[]> {
+  async search(query: string, language: 'ar' | 'en', near?: { latitude: number; longitude: number }, signal?: AbortSignal, types = 'address,street,neighborhood,locality,place,poi'): Promise<MapPlace[]> {
     const config = await this.config();
     if (!config.accessToken || !query.trim()) return [];
     const params = new URLSearchParams({
@@ -53,14 +53,14 @@ export class MapboxService {
       language,
       limit: '6',
       autocomplete: 'true',
-      types: 'address,street,neighborhood,locality,place,poi',
+      types,
     });
     if (config.country) params.set('country', config.country);
     if (near) params.set('proximity', `${near.longitude},${near.latitude}`);
     return this.request(`${GEOCODE_URL}/forward?${params}`, signal);
   }
 
-  async reverse(latitude: number, longitude: number, language: 'ar' | 'en'): Promise<MapPlace | null> {
+  async reverse(latitude: number, longitude: number, language: 'ar' | 'en', types = 'address,street,neighborhood,locality,place'): Promise<MapPlace | null> {
     const config = await this.config();
     if (!config.accessToken) return null;
     const params = new URLSearchParams({
@@ -69,7 +69,7 @@ export class MapboxService {
       access_token: config.accessToken,
       language,
       limit: '1',
-      types: 'address,street,neighborhood,locality,place',
+      types,
     });
     return (await this.request(`${GEOCODE_URL}/reverse?${params}`))[0] ?? null;
   }

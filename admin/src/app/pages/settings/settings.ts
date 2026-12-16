@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ScheduleService } from '../../core/services/schedule.service';
 import { ScheduleSettings, WeekCapacity } from '../../core/models/dashboard.model';
 import * as L from 'leaflet';
+import { MapboxService, MapPlace, MapConfig } from '../../core/services/mapbox';
 import { CityService } from '../../core/services/city.service';
 import { City } from '@contracts/city';
 import { Calender } from '../../shared/components/calender/calender';
@@ -17,6 +18,7 @@ import { DateRange } from '../../shared/utils/dates';
 export class SettingsPage implements OnInit, OnDestroy {
   private api = inject(ScheduleService);
   private citiesApi = inject(CityService);
+  private mapbox = inject(MapboxService);
 
   settings = signal<ScheduleSettings | null>(null);
   message = signal('');
@@ -35,6 +37,14 @@ export class SettingsPage implements OnInit, OnDestroy {
 
   mapLoading = signal(false);
   mapUnavailable = signal(false);
+  originMapOpen = signal(false);
+  cityMapOpen = signal(false);
+
+  originSearch = '';
+  originResults = signal<MapPlace[]>([]);
+  citySearch = '';
+  cityResults = signal<MapPlace[]>([]);
+  private searchTimers: Partial<Record<'origin' | 'city', ReturnType<typeof setTimeout>>> = {};
 
   activeTab = signal<'delivery' | 'cities'>('delivery');
   cities = signal<City[]>([]);
@@ -54,59 +64,62 @@ export class SettingsPage implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.originMap?.remove();
     this.citySelectionMap?.remove();
+    Object.values(this.searchTimers).forEach(timer => clearTimeout(timer));
+  }
+
+  openOriginMap(): Promise<void> {
+    this.originMapOpen.set(true);
+    return new Promise(resolve => setTimeout(() => void this.initializeMap().then(resolve), 0));
+  }
+
+  openCityMap(): void {
+    this.cityMapOpen.set(true);
+    setTimeout(() => void this.initializeCityMap(), 0);
+  }
+
+  private async tileLayer(): Promise<L.TileLayer> {
+    const config: MapConfig = await this.mapbox.config();
+    if (!config.accessToken) throw new Error('Mapbox access token is not configured.');
+    return L.tileLayer(this.mapbox.tileUrl(config), {
+      attribution: this.mapbox.attribution,
+      tileSize: 512,
+      zoomOffset: -1,
+      maxZoom: 20,
+    });
+  }
+
+  private markerIcon(): L.Icon {
+    return L.icon({
+      iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+      iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+      shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+      iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41],
+    });
   }
 
   private async initializeMap(): Promise<void> {
-    if (this.mapInitialized) {
-      const settings = this.settings();
-      if (settings?.originLatitude != null && settings.originLongitude != null) {
-        const position = new L.LatLng(settings.originLatitude, settings.originLongitude);
-        this.originMarker?.setLatLng(position);
-        this.originMap?.panTo(position);
-      }
-      return;
-    }
+    if (this.mapInitialized) return;
+    const element = this.originMapElement?.nativeElement;
+    if (!element) return;
 
     this.mapLoading.set(true);
     try {
-      const element = this.originMapElement?.nativeElement;
-      if (!element) return;
+      const tiles = await this.tileLayer();
+      if (this.mapInitialized) return;
 
       const settings = this.settings();
-      const latitude = settings?.originLatitude ?? 30.0444;
-      const longitude = settings?.originLongitude ?? 31.2357;
-      const position = new L.LatLng(latitude, longitude);
-
+      const position = new L.LatLng(settings?.originLatitude ?? 30.0444, settings?.originLongitude ?? 31.2357);
       this.originMap = L.map(element).setView(position, 13);
+      tiles.addTo(this.originMap);
 
-      L.tileLayer(`https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png`, {
-        maxZoom: 19,
-      }).addTo(this.originMap);
-
-      const originIcon = L.icon({
-        iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-        iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-        shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-        iconSize: [25, 41],
-        iconAnchor: [12, 41],
-        popupAnchor: [1, -34],
-        shadowSize: [41, 41],
-      });
-
-      this.originMarker = L.marker(position, { draggable: true, icon: originIcon }).addTo(this.originMap);
-
-      this.originMarker.on('dragend', (event: L.DragEndEvent) => {
-        const latLng = event.target.getLatLng();
-        void this.selectOrigin(latLng);
-      });
-      this.originMap.on('click', (event: L.LeafletMouseEvent) => {
-        const latLng = event.latlng;
-        void this.selectOrigin(latLng);
-      });
+      this.originMarker = L.marker(position, { draggable: true, icon: this.markerIcon() }).addTo(this.originMap);
+      this.originMarker.on('dragend', (event: L.DragEndEvent) => void this.selectOrigin(event.target.getLatLng()));
+      this.originMap.on('click', (event: L.LeafletMouseEvent) => void this.selectOrigin(event.latlng));
 
       this.mapInitialized = true;
       setTimeout(() => this.originMap?.invalidateSize({ pan: false, animate: false }), 30);
-    } catch {
+    } catch (error) {
+      console.warn('Origin map failed to load:', error);
       this.mapUnavailable.set(true);
       this.error.set('Could not load the map.');
     } finally {
@@ -118,13 +131,8 @@ export class SettingsPage implements OnInit, OnDestroy {
     this.activeTab.set(tab);
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        if (tab === 'delivery' && this.mapInitialized) {
-          this.originMap?.invalidateSize({ pan: false, animate: false });
-        }
-        if (tab === 'cities') {
-          void this.initializeCityMap();
-          this.citySelectionMap?.invalidateSize({ pan: false, animate: false });
-        }
+        if (tab === 'delivery') this.originMap?.invalidateSize({ pan: false, animate: false });
+        if (tab === 'cities') this.citySelectionMap?.invalidateSize({ pan: false, animate: false });
       });
     });
   }
@@ -134,22 +142,57 @@ export class SettingsPage implements OnInit, OnDestroy {
     const element = this.cityMapElement?.nativeElement;
     if (!element) return;
 
-    this.citySelectionMap = L.map(element).setView([30.0444, 31.2357], 10);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors', maxZoom: 19,
-    }).addTo(this.citySelectionMap);
+    try {
+      const tiles = await this.tileLayer();
+      if (this.cityMapInitialized) return;
 
-    const icon = L.icon({
-      iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-      iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-      shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-      iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41],
-    });
+      this.citySelectionMap = L.map(element).setView([30.0444, 31.2357], 10);
+      tiles.addTo(this.citySelectionMap);
 
-    this.citySelectionMarker = L.marker([30.0444, 31.2357], { draggable: true, icon }).addTo(this.citySelectionMap);
-    this.citySelectionMarker.on('dragend', (event: L.DragEndEvent) => void this.selectCityLocation(event.target.getLatLng()));
-    this.citySelectionMap.on('click', (event: L.LeafletMouseEvent) => void this.selectCityLocation(event.latlng));
-    this.cityMapInitialized = true;
+      this.citySelectionMarker = L.marker([30.0444, 31.2357], { draggable: true, icon: this.markerIcon() }).addTo(this.citySelectionMap);
+      this.citySelectionMarker.on('dragend', (event: L.DragEndEvent) => void this.selectCityLocation(event.target.getLatLng()));
+      this.citySelectionMap.on('click', (event: L.LeafletMouseEvent) => void this.selectCityLocation(event.latlng));
+      this.cityMapInitialized = true;
+    } catch (error) {
+      console.warn('City map failed to load:', error);
+      this.cityMapOpen.set(false);
+      this.error.set('Could not load the map.');
+    }
+  }
+
+  onSearchInput(kind: 'origin' | 'city'): void {
+    clearTimeout(this.searchTimers[kind]);
+    const results = kind === 'origin' ? this.originResults : this.cityResults;
+    const query = (kind === 'origin' ? this.originSearch : this.citySearch).trim();
+    if (query.length < 3) {
+      results.set([]);
+      return;
+    }
+    this.searchTimers[kind] = setTimeout(async () => {
+      try {
+        const map = kind === 'origin' ? this.originMap : this.citySelectionMap;
+        const center = map?.getCenter();
+        const near = center ? { latitude: center.lat, longitude: center.lng } : undefined;
+        const types = kind === 'origin' ? undefined : 'place,locality';
+        results.set(await this.mapbox.search(query, 'en', near, undefined, types));
+      } catch (error) {
+        console.warn('Address search failed:', error);
+        results.set([]);
+      }
+    }, 300);
+  }
+
+  pickOriginResult(place: MapPlace): void {
+    this.originResults.set([]);
+    this.originSearch = place.fullAddress || place.name;
+    this.originMap?.setZoom(Math.max(this.originMap.getZoom(), 16));
+    void this.selectOrigin(new L.LatLng(place.latitude, place.longitude), place);
+  }
+
+  pickCityResult(place: MapPlace): void {
+    this.cityResults.set([]);
+    this.citySearch = place.name;
+    void this.selectCityLocation(new L.LatLng(place.latitude, place.longitude));
   }
 
   private async selectCityLocation(position: L.LatLng): Promise<void> {
@@ -157,23 +200,18 @@ export class SettingsPage implements OnInit, OnDestroy {
     this.citySelectionMap?.panTo(position);
 
     try {
-      const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${position.lat}&lon=${position.lng}&accept-language=en`;
-      const response = await fetch(url, { headers: { Accept: 'application/json' } });
-      if (!response.ok) throw new Error('Reverse geocoding failed');
-      const data = await response.json();
-      const address = data.address ?? {};
-      const englishCity = address.city ?? address.town ?? address.village ?? address.county ?? '';
+      const [english, arabic] = await Promise.all([
+        this.mapbox.reverse(position.lat, position.lng, 'en', 'place,locality'),
+        this.mapbox.reverse(position.lat, position.lng, 'ar', 'place,locality').catch(() => null),
+      ]);
+      const englishCity = english?.name ?? '';
       if (!englishCity) throw new Error('No city returned');
-
-      const arabicResponse = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${position.lat}&lon=${position.lng}&accept-language=ar`, { headers: { Accept: 'application/json' } });
-      const arabicData = arabicResponse.ok ? await arabicResponse.json() : null;
-      const arabicAddress = arabicData?.address ?? {};
-      const arabicCity = arabicAddress.city ?? arabicAddress.town ?? arabicAddress.village ?? arabicAddress.county ?? '';
+      const arabicCity = arabic?.name ?? '';
 
       this.cityDraft.name = { en: englishCity, ar: arabicCity };
       this.cityDraft.latitude = position.lat;
       this.cityDraft.longitude = position.lng;
-      this.cityMapAddress = typeof data.display_name === 'string' ? data.display_name : '';
+      this.cityMapAddress = english?.fullAddress ?? '';
       this.error.set('');
       this.message.set(`Selected ${englishCity}${arabicCity ? ` / ${arabicCity}` : ''}.`);
     } catch {
@@ -183,51 +221,36 @@ export class SettingsPage implements OnInit, OnDestroy {
     }
   }
 
-  private async selectOrigin(position: L.LatLng, formattedAddress?: string): Promise<void> {
+  private async selectOrigin(position: L.LatLng, place?: MapPlace): Promise<void> {
     const settings = this.settings();
     if (!settings) return;
 
-    const latitude = position.lat;
-    const longitude = position.lng;
-    settings.originLatitude = latitude;
-    settings.originLongitude = longitude;
-
+    settings.originLatitude = position.lat;
+    settings.originLongitude = position.lng;
     this.originMarker?.setLatLng(position);
     this.originMap?.panTo(position);
 
-    if (formattedAddress) {
-      settings.originAddress = formattedAddress;
-      return;
-    }
-
     try {
-      const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}&accept-language=en`;
-      const response = await fetch(url, { headers: { Accept: 'application/json' } });
-      if (response.ok) {
-        const data = await response.json();
-        const address = data.address ?? {};
-        const resolvedCity = address.city ?? address.town ?? address.village ?? address.county ?? '';
-        const normalized = (value: string) => value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-        const matchedCity = this.cities().find(city =>
-          city.isActive && (
-            normalized(city.name.en) === normalized(resolvedCity)
-            || normalized(city.name.ar) === normalized(resolvedCity)
-          )
-        );
+      place ??= await this.mapbox.reverse(position.lat, position.lng, 'en') ?? undefined;
+      if (!place) return;
 
-        if (!matchedCity) {
-          settings.originAddress = '';
-          settings.originLatitude = null;
-          settings.originLongitude = null;
-          this.error.set('Please choose an address inside one of the active delivery cities.');
-          return;
-        }
+      const normalized = (value: string) => value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+      const resolvedCity = normalized(place.locality);
+      const matchedCity = this.cities().find(city =>
+        city.isActive && (normalized(city.name.en) === resolvedCity || normalized(city.name.ar) === resolvedCity));
 
-        if (typeof data.display_name === 'string') settings.originAddress = data.display_name;
-        this.error.set('');
+      if (!matchedCity) {
+        settings.originAddress = '';
+        settings.originLatitude = null;
+        settings.originLongitude = null;
+        this.error.set('Please choose an address inside one of the active delivery cities.');
+        return;
       }
-    } catch {
-      // Coordinates remain valid even if reverse geocoding is temporarily unavailable.
+
+      settings.originAddress = place.fullAddress || place.name;
+      this.error.set('');
+    } catch (error) {
+      console.warn('Reverse geocoding failed:', error);
     }
   }
 
@@ -253,7 +276,6 @@ export class SettingsPage implements OnInit, OnDestroy {
           deliveryPricePerKm: settings.deliveryPricePerKm ?? 0,
           weeklyUnitLimit: settings.weeklyUnitLimit ?? 0,
         });
-        setTimeout(() => void this.initializeMap(), 0);
       },
       error: () => this.error.set('Could not load delivery settings.'),
     });
@@ -312,7 +334,7 @@ export class SettingsPage implements OnInit, OnDestroy {
       position => {
         const location = new L.LatLng(position.coords.latitude, position.coords.longitude);
         if (!this.originMap) {
-          void this.initializeMap().then(() => this.selectOrigin(location));
+          void this.openOriginMap().then(() => this.selectOrigin(location));
         } else {
           void this.selectOrigin(location);
         }

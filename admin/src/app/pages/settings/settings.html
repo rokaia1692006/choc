@@ -26,11 +26,25 @@
         }
         @if (mapUnavailable()) {
           <p class="hint">The map is unavailable. Reload the page to try again.</p>
+        } @else if (!originMapOpen()) {
+          <button type="button" class="btn" (click)="openOriginMap()">Show map to change origin</button>
         } @else {
           <div class="origin-map-wrap">
+            <div class="map-search">
+              <input type="search" autocomplete="off" placeholder="Search for an address" aria-label="Search origin address"
+                [(ngModel)]="originSearch" (ngModelChange)="onSearchInput('origin')"
+                (keydown.enter)="$event.preventDefault(); originResults().length && pickOriginResult(originResults()[0])" />
+              @if (originResults().length) {
+                <ul class="map-search-results" role="listbox">
+                  @for (place of originResults(); track place.id) {
+                    <li role="option" (click)="pickOriginResult(place)"><strong>{{ place.name }}</strong><span>{{ place.fullAddress }}</span></li>
+                  }
+                </ul>
+              }
+            </div>
             @if (mapLoading()) { <p class="hint">Loading map...</p> }
             <div #originMap class="origin-map"></div>
-            <p class="hint">Drag the pin or click the map.</p>
+            <p class="hint">Search, drag the pin or click the map.</p>
           </div>
         }
       </section>
@@ -114,7 +128,23 @@
         <h2>Delivery cities</h2>
 
         <div class="city-selection">
-          <div #cityMap class="city-map"></div>
+          @if (!cityMapOpen()) {
+            <button type="button" class="btn" (click)="openCityMap()">Show map to add a city</button>
+          } @else {
+            <div class="map-search">
+              <input type="search" autocomplete="off" placeholder="Search for a city" aria-label="Search city"
+                [(ngModel)]="citySearch" (ngModelChange)="onSearchInput('city')"
+                (keydown.enter)="$event.preventDefault(); cityResults().length && pickCityResult(cityResults()[0])" />
+              @if (cityResults().length) {
+                <ul class="map-search-results" role="listbox">
+                  @for (place of cityResults(); track place.id) {
+                    <li role="option" (click)="pickCityResult(place)"><strong>{{ place.name }}</strong><span>{{ place.fullAddress }}</span></li>
+                  }
+                </ul>
+              }
+            </div>
+            <div #cityMap class="city-map"></div>
+          }
           @if (cityDraft.name.en) {
             <div class="selected-origin">
               <strong>{{ cityDraft.name.en }}</strong>
@@ -122,7 +152,7 @@
               <p>{{ cityMapAddress }}</p>
             </div>
           } @else {
-            <p class="hint">Click the map to pick a city.</p>
+            <p class="hint">Search or click the map to pick a city.</p>
           }
         </div>
 
