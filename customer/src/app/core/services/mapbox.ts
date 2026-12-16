@@ -20,6 +20,8 @@ export interface MapPlace {
 }
 
 const GEOCODE_URL = 'https://api.mapbox.com/search/geocode/v6';
+// Search Box also returns landmarks (malls, schools, hospitals), which is how many people describe an address in Egypt.
+const SEARCHBOX_URL = 'https://api.mapbox.com/search/searchbox/v1';
 
 @Injectable({ providedIn: 'root' })
 export class MapboxService {
@@ -44,20 +46,33 @@ export class MapboxService {
     + '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> '
     + '<strong><a href="https://www.mapbox.com/map-feedback/" target="_blank" rel="noopener">Improve this map</a></strong>';
 
-  async search(query: string, language: 'ar' | 'en', near?: { latitude: number; longitude: number }, signal?: AbortSignal, types = 'address,street,neighborhood,locality,place,poi'): Promise<MapPlace[]> {
+  /**
+   * Finds areas, streets, addresses and landmarks. Uses Search Box first; if it fails or finds nothing,
+   * falls back to the Geocoding API (areas and streets only), so a customer is never left with an empty list
+   * when either service can help.
+   */
+  async search(query: string, language: 'ar' | 'en', near?: { latitude: number; longitude: number }, signal?: AbortSignal): Promise<MapPlace[]> {
     const config = await this.config();
-    if (!config.accessToken || !query.trim()) return [];
-    const params = new URLSearchParams({
-      q: query.trim(),
-      access_token: config.accessToken,
-      language,
-      limit: '6',
-      autocomplete: 'true',
-      types,
-    });
-    if (config.country) params.set('country', config.country);
-    if (near) params.set('proximity', `${near.longitude},${near.latitude}`);
-    return this.request(`${GEOCODE_URL}/forward?${params}`, signal);
+    const q = query.trim();
+    if (!config.accessToken || !q) return [];
+    const params = (types: string) => {
+      const result = new URLSearchParams({ q, access_token: config.accessToken!, language, limit: '6', types });
+      if (config.country) result.set('country', config.country);
+      if (near) result.set('proximity', `${near.longitude},${near.latitude}`);
+      return result;
+    };
+
+    try {
+      const places = await this.request(`${SEARCHBOX_URL}/forward?${params('poi,address,street,neighborhood,locality,district,place')}`, signal);
+      if (places.length > 0) return places;
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      console.warn('Mapbox Search Box failed, falling back to geocoding:', error);
+    }
+
+    const geocodeParams = params('address,street,neighborhood,locality,district,place');
+    geocodeParams.set('autocomplete', 'true');
+    return this.request(`${GEOCODE_URL}/forward?${geocodeParams}`, signal);
   }
 
   async reverse(latitude: number, longitude: number, language: 'ar' | 'en', types = 'address,street,neighborhood,locality,place'): Promise<MapPlace | null> {
