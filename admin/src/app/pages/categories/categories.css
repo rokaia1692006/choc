@@ -6,20 +6,6 @@
     margin-bottom:1rem
 }
 h2{margin:0}
-.field{
-    display:block;
-    width:100%;
-    margin-top:.25rem;
-    padding:.45rem .5rem;
-    background:#fff;
-    border:1px solid #9c806d
-}
-
-.field:focus{
-    border-color:#8a6200;
-    outline:2px solid rgba(212,160,23,.35);
-    outline-offset:1px;
-}
 .hint{
     margin:1rem 0 .5rem;
     color:#786b64;
@@ -48,7 +34,4 @@ h2{margin:0}
 a.btn{
     text-decoration:none;
     color:inherit;
-}
-.new-row {
-  background: #fffbeb;
 }

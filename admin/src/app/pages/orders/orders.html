@@ -1,9 +1,10 @@
-<main class="orders-page">
-  <header class="orders-header">
+<main class="page orders-page">
+  <header class="page-head">
     <div>
       <h1>Orders</h1>
-      <p>{{ total() }} orders</p>
+      <p class="page-hint">{{ total() }} orders. <b>Click a row</b> for the full order, address and map link.@if (!isDeliveryStaff()) { Move an order along with the menu in the Status column.}</p>
     </div>
+    <div class="page-actions">
     @if (!isDeliveryStaff()) {
       <label class="filter-control">
         <span>Status</span>
@@ -13,9 +14,10 @@
         </select>
       </label>
     }
-    <button type="button" class="print-action" [disabled]="loadingPrint() || printing()" (click)="printAllActive()">
+    <button type="button" class="btn btn-primary" [disabled]="loadingPrint() || printing()" (click)="printAllActive()">
       {{ loadingPrint() ? 'Preparing orders…' : printing() ? 'Print dialog open' : 'Print all active orders' }}
     </button>
+    </div>
   </header>
 
   @if (error()) { <p class="err" role="alert">{{ error() }}</p> }
@@ -54,16 +56,16 @@
                 @if (lastActor(order)) { <small>Last updated by {{ lastActor(order) }}</small> }
                 @if (!isDeliveryStaff() && nextStatuses(order).length) {
                   <select class="input status-select" [value]="order.status" (click)="$event.stopPropagation()" (change)="change(order, $any($event.target).value)" [attr.aria-label]="'Update status of order ' + order.orderNumber">
-                    <option [value]="order.status">Set status</option>
+                    <option [value]="order.status">Move to…</option>
                     @for (status of nextStatuses(order); track status) { <option [value]="status">{{ statusLabel(status) }}</option> }
                   </select>
                 }
               </td>
-              <td><button type="button" class="print-icon" (click)="$event.stopPropagation(); printOne(order)" [attr.aria-label]="'Print order ' + order.orderNumber">Print</button></td>
+              <td><button type="button" class="btn btn-sm" (click)="$event.stopPropagation(); printOne(order)" [attr.aria-label]="'Print order ' + order.orderNumber">Print</button></td>
               @if (!isDeliveryStaff()) {
                 <td>
                   @if (canDelete(order)) {
-                    <button type="button" class="delete-order" (click)="$event.stopPropagation(); delete(order)">Delete</button>
+                    <button type="button" class="link-danger" (click)="$event.stopPropagation(); delete(order)">Delete</button>
                   }
                 </td>
               }
@@ -73,9 +75,9 @@
       </table>
     </div>
     <nav class="orders-pagination" aria-label="Order pages">
-      <button type="button" class="print-icon" [disabled]="page() <= 1" (click)="previousPage()">Previous</button>
+      <button type="button" class="btn btn-sm" [disabled]="page() <= 1" (click)="previousPage()">Previous</button>
       <span>Page {{ page() }} of {{ pageCount() }}</span>
-      <button type="button" class="print-icon" [disabled]="page() * 20 >= total()" (click)="nextPage()">Next</button>
+      <button type="button" class="btn btn-sm" [disabled]="page() * 20 >= total()" (click)="nextPage()">Next</button>
     </nav>
   }
 
@@ -89,7 +91,7 @@
           </div>
           <button type="button" class="details-close" (click)="closeDetails()" aria-label="Close">×</button>
         </header>
-        <button type="button" class="print-action" (click)="printOne(order)">Print order</button>
+        <button type="button" class="btn btn-primary" (click)="printOne(order)">Print order</button>
 
         <div class="details-grid">
           <div>

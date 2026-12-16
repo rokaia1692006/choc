@@ -9,16 +9,18 @@ import { CurrencyService } from '../../core/services/currency';
 import { LanguageService } from '../../core/services/language';
 import { LanguagesPipe } from '../../shared/pipes/languages-pipe';
 import { CurrencyPipe } from '../../shared/pipes/currency-pipe';
-import { finalize } from 'rxjs';
+import { finalize, switchMap } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
 import { PaymentMethod, CartLineRequest } from '../../core/models/order';
 import { Error } from 'src/app/shared/components/error/error';
 import { CityService } from '../../core/services/city.service';
+import { Captcha } from '../../shared/components/captcha/captcha';
 import type { City } from '@contracts/city';
 import * as L from 'leaflet';
 @Component({
   selector: 'app-checkout',
   standalone: true,
-  imports: [FormsModule, RouterModule, CommonModule, LanguagesPipe, CurrencyPipe,Error],
+  imports: [FormsModule, RouterModule, CommonModule, LanguagesPipe, CurrencyPipe, Error, Captcha],
   templateUrl: './checkout.html',
   styleUrl: './checkout.css',
 })
@@ -32,6 +34,7 @@ export class Checkout implements AfterViewInit {
   private cityService = inject(CityService);
 
   @ViewChild('deliveryMap') deliveryMapElement?: ElementRef<HTMLDivElement>;
+  @ViewChild(Captcha) accountCaptcha?: Captcha;
   private deliveryMap?: L.Map;
   private deliveryMarker?: L.Marker;
   private mapInitialized = false;
@@ -41,6 +44,14 @@ export class Checkout implements AfterViewInit {
   error = signal('');
   success = signal('');
   loading = signal(false);
+
+  // Optional "create an account with this order" flow for guests. Kept on this same page (instead of
+  // sending people to /register) so checking out doesn't feel like it derailed into a separate signup.
+  wantsAccount = signal(false);
+  accountStep = signal<'details' | 'code'>('details');
+  accountCaptchaToken = '';
+  accountCode = '';
+  sendingAccountCode = signal(false);
 
   deliveryFee = signal(0); 
   taxRate = signal(0); 
@@ -102,6 +113,7 @@ export class Checkout implements AfterViewInit {
     apartment: this.auth.user()?.apartment || '',
     notes: '',
     deliveryDate: '',
+    email: '',
     password: '',
     confirmPassword: ''
   };
@@ -283,11 +295,34 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
     }
 
     this.form.phone = cleanPhone;
+
     if (!this.auth.isLoggedIn()) {
-      this.continueAfterAuth();
-      this.router.navigate(['/login'], { queryParams: { returnUrl: '/checkout' } });
-      return;
+      const email = this.form.email.trim();
+      if (this.wantsAccount()) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          this.error.set(this.lang.isArabic() ? 'يرجى إدخال بريد إلكتروني صحيح.' : 'Please enter a valid email address.');
+          return;
+        }
+        if (this.form.password.length < 8) {
+          this.error.set(this.lang.isArabic() ? 'يجب أن تتكون كلمة المرور من ٨ أحرف على الأقل.' : 'Password must be at least 8 characters.');
+          return;
+        }
+        if (this.form.password !== this.form.confirmPassword) {
+          this.error.set(this.lang.isArabic() ? 'كلمات المرور غير متطابقة.' : 'Passwords do not match.');
+          return;
+        }
+        if (this.accountStep() !== 'code' || !this.accountCode.trim()) {
+          this.error.set(this.lang.isArabic()
+            ? 'يرجى تأكيد بريدك الإلكتروني لإنشاء الحساب قبل إتمام الطلب.'
+            : 'Please verify your email above to finish creating your account before placing the order.');
+          return;
+        }
+      } else if (this.paymentMethod() === 'card' && !email) {
+        this.error.set(this.lang.isArabic() ? 'البريد الإلكتروني مطلوب للدفع بالبطاقة.' : 'An email address is required for card payments.');
+        return;
+      }
     }
+
     this.placeOrder();
   }
   private placeOrder(): void {
@@ -302,7 +337,7 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
     selection: item.selection ?? []
   }));
 
-  this.order.placeOrder({
+  const basePayload = {
     customerName: this.form.name,
     phone: this.form.phone,
     address: this.form.address,
@@ -314,15 +349,33 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
     lines,
     latitude: this.latitude(),
     longitude: this.longitude()
-  }, this.idempotencyKey).pipe(
+  };
+
+  const creatingAccount = !this.auth.isLoggedIn() && this.wantsAccount();
+  const email = this.form.email.trim();
+
+  const request$ = creatingAccount
+    ? this.auth.confirmVerification(email, 'registration', this.accountCode.trim()).pipe(
+        switchMap(verificationToken => this.order.placeOrder({
+          ...basePayload,
+          email,
+          createAccount: true,
+          password: this.form.password,
+          verificationToken
+        }, this.idempotencyKey))
+      )
+    : this.order.placeOrder({ ...basePayload, email: email || null }, this.idempotencyKey);
+
+  request$.pipe(
     finalize(() => this.loading.set(false))
   ).subscribe({
-    next: ({ order, paymentUrl }) => {
+    next: ({ order, paymentUrl, account }) => {
       sessionStorage.removeItem(this.pendingCheckoutKey);
+      if (account) this.auth.setUser(account);
       this.cart.clearCart();
       this.idempotencyKey = crypto.randomUUID();
       if (paymentUrl) {
-        window.location.href = paymentUrl;   
+        window.location.href = paymentUrl;
         return;
       }
       if (this.auth.isLoggedIn()) this.router.navigate(['/orders']);
@@ -331,6 +384,12 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
       this.success.set(order.id);
     },
     error: response => {
+      if (creatingAccount && (response.status === 401 || response.status === 409)) {
+        this.error.set(response.status === 409
+          ? (this.lang.isArabic() ? 'هذا البريد الإلكتروني أو رقم الهاتف مسجل بالفعل. سجّل الدخول بدلاً من إنشاء حساب جديد.' : 'This email or phone number is already registered. Please log in instead of creating another account.')
+          : (this.lang.isArabic() ? 'رمز التحقق غير صحيح أو منتهي الصلاحية. اطلب رمزاً جديداً.' : 'That code is invalid or expired. Request a new code and try again.'));
+        return;
+      }
       this.retryOrderId.set(response.error?.code === 'payment_initialization_failed' ? response.error?.orderId ?? null : null);
       this.error.set(response.status === 503
         ? (this.lang.isArabic()
@@ -342,7 +401,95 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
     }
   });
 }
-private savePendingCheckout() {
+
+  onWantsAccountChange(checked: boolean): void {
+    this.wantsAccount.set(checked);
+    this.accountStep.set('details');
+    this.accountCode = '';
+    this.error.set('');
+  }
+
+  sendAccountCode(): void {
+    this.error.set('');
+    const email = this.form.email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      this.error.set(this.lang.isArabic() ? 'يرجى إدخال بريد إلكتروني صحيح.' : 'Please enter a valid email address.');
+      return;
+    }
+    if (this.form.password.length < 8) {
+      this.error.set(this.lang.isArabic() ? 'يجب أن تتكون كلمة المرور من ٨ أحرف على الأقل.' : 'Password must be at least 8 characters.');
+      return;
+    }
+    if (this.form.password !== this.form.confirmPassword) {
+      this.error.set(this.lang.isArabic() ? 'كلمات المرور غير متطابقة.' : 'Passwords do not match.');
+      return;
+    }
+    if (!this.accountCaptchaToken) {
+      this.error.set(this.lang.isArabic() ? 'يرجى إكمال اختبار التحقق.' : 'Please complete the CAPTCHA.');
+      return;
+    }
+
+    this.sendingAccountCode.set(true);
+    this.auth.startVerification(email, 'registration', this.accountCaptchaToken).pipe(
+      finalize(() => {
+        this.sendingAccountCode.set(false);
+        this.accountCaptchaToken = '';
+        this.accountCaptcha?.reset();
+      })
+    ).subscribe({
+      next: () => {
+        this.accountStep.set('code');
+        this.success.set(this.lang.isArabic() ? 'تم إرسال رمز التحقق إلى بريدك الإلكتروني.' : 'A verification code was sent to your email.');
+      },
+      error: error => this.error.set(this.accountVerificationError(error)),
+    });
+  }
+
+  backToAccountDetails(): void {
+    this.accountStep.set('details');
+    this.accountCode = '';
+    this.error.set('');
+  }
+
+  onAccountCaptchaSolved(token: string): void {
+    this.accountCaptchaToken = token;
+    this.error.set('');
+  }
+
+  onAccountCaptchaExpired(): void {
+    this.accountCaptchaToken = '';
+    this.error.set(this.lang.isArabic() ? 'انتهت صلاحية التحقق. يرجى إكمال اختبار CAPTCHA مرة أخرى.' : 'The CAPTCHA expired. Please complete it again.');
+  }
+
+  private accountVerificationError(error: unknown): string {
+    const arabic = this.lang.isArabic();
+    if (error instanceof HttpErrorResponse && error.status === 409) {
+      return arabic
+        ? 'هذا البريد الإلكتروني مسجل بالفعل. سجّل الدخول بدلاً من إنشاء حساب جديد.'
+        : 'This email is already registered. Please log in instead of creating another account.';
+    }
+    if (error instanceof HttpErrorResponse && error.status === 429) {
+      const seconds = Number(error.error?.retryAfterSeconds ?? error.headers.get('Retry-After'));
+      const wait = Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : 60;
+      return arabic
+        ? `تم إرسال رمز مؤخراً. انتظر ${wait} ثانية قبل طلب رمز آخر.`
+        : `A code was requested recently. Wait ${wait} seconds before requesting another.`;
+    }
+    if (error instanceof HttpErrorResponse && error.status === 503) {
+      return arabic
+        ? 'تعذر على خادم البريد إرسال الرسالة. حاول لاحقاً أو تواصل مع الدعم.'
+        : 'The mail server could not send the message. Try again later or contact support.';
+    }
+    if (error instanceof HttpErrorResponse && error.status === 400) {
+      return arabic
+        ? 'انتهت صلاحية التحقق. أكمل اختبار CAPTCHA مرة أخرى.'
+        : 'The CAPTCHA check expired or failed. Complete it again and retry.';
+    }
+    return arabic ? 'تعذر إرسال رسالة التحقق. حاول مرة أخرى.' : 'Could not send the verification email. Please try again.';
+  }
+// Called when the user deliberately navigates to /login or /register mid-checkout (e.g. an existing
+  // customer who'd rather sign in than use the inline guest flow), so their entered details survive the trip.
+  savePendingCheckout() {
     if (typeof sessionStorage === 'undefined') return;
     sessionStorage.setItem(this.pendingCheckoutKey, JSON.stringify({
       form: this.form,
@@ -362,10 +509,6 @@ private savePendingCheckout() {
     } catch {
       sessionStorage.removeItem(this.pendingCheckoutKey);
     }
-  }
-
-  private continueAfterAuth() {
-    this.savePendingCheckout();
   }
 
   applyCityFee(): void {

@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Ingredient, PACK_UNITS, PackUnit, RecipeProductDraft } from '../../core/models/Ingredient.model';
 import { UNIT } from '@contracts/ingredient';
@@ -17,7 +17,7 @@ import { switchMap } from 'rxjs';
 
 @Component({
   selector: 'app-product-builder',
-  imports: [FormsModule, ErrorLine, MoneyPipe],
+  imports: [FormsModule, RouterLink, ErrorLine, MoneyPipe],
   templateUrl: './product.html',
   styleUrl: './product.css',
 })

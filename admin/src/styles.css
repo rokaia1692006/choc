@@ -146,21 +146,82 @@ router-outlet + * {
 .vp-qty {
   border-left: none !important;
   border-right: none !important;
-}/* append to admin/src/styles.css */
-:root{--cocoa:var(--cacao-cacao-nib);--cocoa2:var(--cacao-ganache);--berry:var(--cacao-bronze);--paper:var(--cacao-milk);--line:var(--cacao-warm-taupe)}
-body{margin:0;font-family:var(--font-body);background:var(--paper);color:var(--cacao-cacao-nib)}
-.btn{border:1px solid var(--line);background:#fff;border-radius:6px;padding:.5rem .9rem;cursor:pointer;font:inherit}
-.btn:focus-visible,.input:focus-visible{outline:2px solid var(--berry);outline-offset:2px}
-.btn-primary{background:var(--berry);border-color:var(--berry);color:#fff}
-.btn-danger{color:var(--berry)}
-.input{width:100%;box-sizing:border-box;border:1px solid #9c806d;border-radius:4px;padding:.5rem .65rem;font:inherit;background:#fff}
-.input:focus{border-color:#8a6200;outline:2px solid rgba(212,160,23,.35);outline-offset:1px}
-input:not([type="checkbox"]):not([type="radio"]),textarea,select{border-color:#9c806d}
+}/* ============================================================
+   Admin house style: "shop ledger".
+   Square corners, ink rules, paper fields. One button system.
+   Component CSS should not redefine .btn / .input / .cell.
+   ============================================================ */
+:root{
+  --cocoa:var(--cacao-cacao-nib);--cocoa2:var(--cacao-ganache);--berry:var(--cacao-bronze);
+  --paper:var(--cacao-milk);--line:var(--cacao-warm-taupe);--muted:var(--cacao-ganache);
+  --ink:#241812;--rule:#cfc3b6;--field:#fffdf9;--new-row:#fbf3dc;
+  --danger:#9b3832;--danger-bg:#f6e3df;--ok:#3f5f34;--ok-bg:#e7f0dc;
+}
+body{margin:0;font-family:var(--font-body);background:var(--paper);color:var(--ink)}
+
+/* ---- Page frame ---- */
+.page{max-width:72rem;margin:0 auto;padding:1.75rem clamp(1rem,3vw,2.5rem) 3rem}
+.page-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1rem 1.5rem;
+  margin:0 0 1.5rem;padding-bottom:.85rem;border-bottom:2px solid var(--ink)}
+.page-head h1{margin:0;font-family:var(--font-headline-en);font-size:2.1rem;font-weight:500;line-height:1.1;color:var(--ink)}
+.page-hint{margin:.35rem 0 0;max-width:46rem;color:var(--muted);font-size:.85rem;line-height:1.45}
+.page-hint b{color:var(--ink);font-weight:600}
+.page-actions{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.back-link{display:inline-block;margin-bottom:.35rem;color:var(--berry);font-size:.8rem;text-decoration:none}
+.back-link:hover{text-decoration:underline}
+.step-tag{display:inline-block;margin-right:.4rem;padding:0 .35rem;border:1px solid var(--ink);font-family:var(--font-body);
+  font-size:.7rem;font-weight:600;letter-spacing:.06em;vertical-align:middle;text-transform:uppercase}
+
+/* ---- Buttons: three kinds only ---- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;
+  border:1px solid var(--ink);border-radius:0;background:var(--field);color:var(--ink);
+  padding:.5rem .95rem;font:inherit;font-size:.875rem;line-height:1.2;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover:not(:disabled){background:var(--cacao-cocoa-butter)}
+.btn-primary{background:var(--ink);color:var(--paper)}
+.btn-primary:hover:not(:disabled){background:var(--berry);border-color:var(--berry);color:#fff}
+.btn-danger{border-color:var(--danger);color:var(--danger);background:transparent}
+.btn-danger:hover:not(:disabled){background:var(--danger);color:#fff}
+.btn-sm{padding:.3rem .6rem;font-size:.8rem}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+a.btn{color:var(--ink)}a.btn-primary{color:var(--paper)}
+.btn-link,.link-danger{border:0;background:none;padding:0;font:inherit;font-size:.85rem;cursor:pointer;
+  color:var(--berry);text-decoration:underline;text-underline-offset:3px}
+.link-danger{color:var(--danger)}
+.btn-link:hover,.link-danger:hover{text-decoration-thickness:2px}
+
+/* ---- Fields: anything you can type in has a visible box ---- */
+.input,.field,.cell{display:block;width:100%;box-sizing:border-box;border:1px solid #8f7b6b;border-radius:0;
+  background:var(--field);color:var(--ink);padding:.45rem .55rem;font:inherit;font-size:.9rem}
+.field{margin-top:.25rem}
+.cell{padding:.35rem .45rem;font-size:.85rem}
+.cell+.cell{margin-top:.25rem}
+.input:hover,.field:hover,.cell:hover{border-color:var(--ink)}
+.input:disabled,.field:disabled,.cell:disabled{background:var(--cacao-cocoa-butter);color:var(--line);cursor:not-allowed}
+input:not([type="checkbox"]):not([type="radio"]),textarea,select{border-color:#8f7b6b}
+input[type="checkbox"],input[type="radio"]{width:1rem;height:1rem;accent-color:var(--ink)}
+.btn:focus-visible,.btn-link:focus-visible,.link-danger:focus-visible,.input:focus-visible,.field:focus-visible,.cell:focus-visible,
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--berry);outline-offset:1px}
 .f{display:grid;gap:.25rem;font-size:.9rem}
-.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:1.25rem}
-.tbl{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:8px}
-.tbl th,.tbl td{text-align:left;padding:.65rem .8rem;border-bottom:1px solid var(--line);font-size:.9rem}
-.badge{display:inline-block;padding:.1rem .5rem;border-radius:99px;font-size:.78rem;background:#eee}
-.b-active,.b-live,.b-paid,.b-delivered{background:#dcf2e1}.b-draft,.b-upcoming,.b-pending,.b-unpaid{background:#fdf0c8}
-.b-archived,.b-ended,.b-cancelled,.b-failed,.b-refunded{background:#f3d9de}.b-preparing{background:#dce8f7}
-.err{color:var(--berry);font-size:.9rem}
+
+/* "Add new" row at the top of editable tables */
+.new-row td{background:var(--new-row)}
+.new-row td:first-child{box-shadow:inset 3px 0 0 var(--berry)}
+
+/* ---- Panels & tables ---- */
+.card{background:var(--field);border:1px solid var(--line);border-radius:0;padding:1.25rem}
+.tbl{width:100%;border-collapse:collapse;background:transparent;border-top:2px solid var(--ink)}
+.tbl th,.tbl td{text-align:left;padding:.6rem .75rem;border-bottom:1px solid var(--rule);font-size:.9rem;vertical-align:top}
+.tbl th{color:var(--muted);font-size:.68rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase}
+table th{font-weight:600}
+
+/* ---- Status tags: square, bordered ---- */
+.badge{display:inline-block;padding:.05rem .45rem;border:1px solid currentColor;border-radius:0;font-size:.72rem;
+  letter-spacing:.03em;text-transform:capitalize;background:transparent;color:var(--muted)}
+.b-active,.b-live,.b-paid,.b-delivered,.b-done{background:var(--ok-bg);color:var(--ok)}
+.b-draft,.b-upcoming,.b-pending,.b-unpaid{background:#fbf0d1;color:#76591e}
+.b-archived,.b-ended,.b-cancelled,.b-failed,.b-refunded{background:var(--danger-bg);color:var(--danger)}
+.b-preparing,.b-accepted,.b-out_for_delivery{background:#e5eef3;color:#315461}
+
+/* ---- Messages ---- */
+.err,.error-line{margin:1rem 0;padding:.6rem .85rem;border-left:3px solid var(--danger);background:var(--danger-bg);color:var(--danger);font-size:.9rem}
+.empty-row{padding:2rem .75rem !important;color:var(--muted);text-align:center}

@@ -1,37 +1,34 @@
 <div class="shell">
   <aside>
     <img class="brand-logo" src="/logo-nav.webp" alt="Cocoa fine chocolate" />
-    <nav>
-            <!-- { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
-      { path: 'products', loadComponent: () => import('./pages/products/product-list/product-list').then(m => m.ProductList) },
-      { path: 'products/new', loadComponent: () => import('./pages/products/product-form/product-form').then(m => m.ProductForm) },
-      { path: 'products/:id', loadComponent: () => import('./pages/products/product-form/product-form').then(m => m.ProductForm) },
-      { path: 'orders', loadComponent: () => import('./pages/orders/orders').then(m => m.Orders) },
-      {path: 'dashboard', loadComponent: () => import('./pages/dashboard/dashboard').then(m => m.DashboardPage) },
-      {path: 'ingredient', loadComponent: () => import('./pages/ingredients/ingredients').then(m => m.IngredientsPage) },
-      {path: 'customers', loadComponent: () => import('./pages/customers/customers').then(m => m.CustomersPage) },
-      {path: 'build',loadComponent: () => import('./pages/products/product').then(m => m.ProductPage) }, -->
-      
-      @if (auth.user()?.role !== 'DeliveryStaff') {
-        <a routerLink="/dashboard" routerLinkActive="on">Dashboard</a>
-        <a routerLink="/customers" routerLinkActive="on">Customers</a>
-        <a routerLink="/products" routerLinkActive="on">Products</a>
-        <a routerLink="/ingredient" routerLinkActive="on">Ingredient</a>
-        <a routerLink="/build" routerLinkActive="on">Build bonbon / bar</a>
-        <a routerLink="/built-products" routerLinkActive="on">Built products</a>
-        <a routerLink="/categories" routerLinkActive="on">Categories</a>
-        <a routerLink="/settings" routerLinkActive="on">Delivery settings</a>
-        @if (auth.user()?.role === 'Admin') {
-          <a routerLink="/staff" routerLinkActive="on">Staff & access</a>
-          <a routerLink="/card-customizations" routerLinkActive="on">Product card designs</a>
-        }
-      }
+    <nav aria-label="Admin sections">
       <a routerLink="/orders" routerLinkActive="on">Orders</a>
 
+      @if (auth.user()?.role !== 'DeliveryStaff') {
+        <a routerLink="/dashboard" routerLinkActive="on">Sales &amp; profit</a>
+
+        <p class="nav-group">Menu <small>build in this order</small></p>
+        <a routerLink="/ingredient" routerLinkActive="on"><span class="step">1</span>Ingredients</a>
+        <a routerLink="/built-products" [class.on]="onBonbons()"><span class="step">2</span>Bonbons &amp; bars</a>
+        <a routerLink="/products" routerLinkActive="on"><span class="step">3</span>Boxes</a>
+        <a routerLink="/categories" routerLinkActive="on">Shop categories</a>
+        @if (auth.user()?.role === 'Admin') {
+          <a routerLink="/card-customizations" routerLinkActive="on">Card designs</a>
+        }
+
+        <p class="nav-group">Customers &amp; delivery</p>
+        <a routerLink="/customers" routerLinkActive="on">Signed-in customers</a>
+        <a routerLink="/settings" routerLinkActive="on">Delivery settings</a>
+
+        @if (auth.user()?.role === 'Admin') {
+          <p class="nav-group">Access</p>
+          <a routerLink="/staff" routerLinkActive="on">Staff accounts</a>
+        }
+      }
     </nav>
     <div class="who">
       <span>{{ auth.user()?.name }}</span>
-      <button class="btn" (click)="logout()">Log out</button>
+      <button type="button" class="logout" (click)="logout()">Log out</button>
     </div>
   </aside>
   <main><router-outlet /></main>

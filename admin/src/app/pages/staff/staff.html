@@ -1,9 +1,8 @@
-<section class="staff-page">
-  <header class="page-heading">
+<section class="page">
+  <header class="page-head">
     <div>
-      <p class="eyebrow">ACCESS MANAGEMENT</p>
-      <h2>Staff</h2>
-      <p class="subtitle">Add and review staff accounts.</p>
+      <h1>Staff accounts</h1>
+      <p class="page-hint">Who can sign in to this admin, and what they can do. New people get an email invitation and show as “Invitation pending” until they accept.</p>
     </div>
     <span class="count">{{ staff().length }} accounts</span>
   </header>
@@ -52,7 +51,7 @@
                   <td><span class="status" [class.active]="member.isActive">{{ member.isActive ? 'Active' : 'Invitation pending' }}</span></td>
                   <td>
                     @if (!member.isActive) {
-                      <button class="resend" type="button" [disabled]="resendingId() !== null" (click)="resendInvitation(member)">
+                      <button class="btn btn-sm" type="button" [disabled]="resendingId() !== null" (click)="resendInvitation(member)">
                         {{ resendingId() === member.id ? 'Sending…' : 'Resend' }}
                       </button>
                     }

@@ -1,10 +1,16 @@
-<div class="max-w-5xl mx-auto px-6 py-8">
-  <h1 class="text-xl font-semibold text-stone-900">Ingredients</h1>
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1><span class="step-tag">Step 1</span>Ingredients</h1>
+      <p class="page-hint">Everything you buy. Pack prices here set the cost of every bonbon and bar.
+        <b>To add one,</b> fill the highlighted top row and press Add. <b>Other rows save by themselves</b> when you leave a box.</p>
+    </div>
+  </header>
 
   <app-error-line [message]="error()" />
 
   <div class="overflow-x-auto mt-6">
-    <table class="w-full text-sm border-t-2 border-stone-900 min-w-[48rem]">
+    <table class="tbl min-w-[48rem]">
       <thead>
         <tr class="text-left text-stone-500 border-b border-stone-400">
           <th class="font-normal py-2 pr-3">Name</th>
@@ -18,7 +24,7 @@
         </tr>
       </thead>
       <tbody>
-        <tr class="new-row border-b border-stone-400">
+        <tr class="new-row">
           <td class="pr-3">
             <input class="cell" placeholder="Name (English)" maxlength="120" aria-label="New ingredient name" [(ngModel)]="draft.name.en" (keydown.enter)="add()">
             <input class="cell" dir="rtl" placeholder="Name (Arabic)" maxlength="120" aria-label="New ingredient name in Arabic" [(ngModel)]="draft.name.ar" (keydown.enter)="add()">
@@ -33,7 +39,7 @@
           <td class="pr-3 text-stone-500">{{ perUnit(draft) }}</td>
           <td class="pr-3"><input class="cell" placeholder="milk, soy" aria-label="Allergens" [value]="allergensText(draft)" (change)="setAllergens(draft, $any($event.target).value)"></td>
           <td class="pr-3"><input class="cell" maxlength="120" aria-label="Supplier" [(ngModel)]="draft.supplier"></td>
-          <td><button class="btn" type="button" (click)="add()">Add</button></td>
+          <td><button class="btn btn-primary btn-sm" type="button" (click)="add()">Add</button></td>
         </tr>
 
         @for (r of rows(); track r.id) {
@@ -55,7 +61,7 @@
             <td><button class="link-danger" type="button" (click)="remove(r)">Delete</button></td>
           </tr>
         } @empty {
-          <tr><td colspan="8" class="py-8 text-stone-500">No ingredients.</td></tr>
+          <tr><td colspan="8" class="empty-row">No ingredients yet. Add your first one in the highlighted row above.</td></tr>
         }
       </tbody>
     </table>

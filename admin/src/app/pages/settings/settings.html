@@ -1,5 +1,10 @@
-<div class="settings-page">
-  <h1>Delivery & schedule settings</h1>
+<div class="page settings-page">
+  <header class="page-head">
+    <div>
+      <h1>Delivery settings</h1>
+      <p class="page-hint">Where orders leave from, which days you can deliver, and what delivery costs. <b>Delivery tab changes only save when you press “Save delivery settings”</b> at the bottom.</p>
+    </div>
+  </header>
 
   @if (error()) { <p class="error">{{ error() }}</p> }
   @if (message()) { <p class="success">{{ message() }}</p> }
@@ -55,7 +60,7 @@
         <p class="hint">If price per km is zero, fuel cost is calculated as fuel price ÷ vehicle efficiency.</p>
       </section>
 
-      <button type="button" class="save" (click)="save()">Save delivery settings</button>
+      <button type="button" class="btn btn-primary" (click)="save()">Save delivery settings</button>
     </div>
 
     <div [hidden]="activeTab() !== 'cities'">
@@ -81,7 +86,7 @@
           <label>Fixed delivery fee<input type="number" min="0" step="0.01" [disabled]="!cityDraft.useFixedDeliveryFee" [(ngModel)]="cityDraft.deliveryFee" /></label>
           <label class="check-row"><input type="checkbox" [(ngModel)]="cityDraft.useFixedDeliveryFee" /> Use fixed price for this city</label>
           <label class="check-row"><input type="checkbox" [(ngModel)]="cityDraft.isActive" /> Active</label>
-          <button type="button" class="save" [disabled]="!cityDraft.name.en" (click)="addCity()">Add city</button>
+          <button type="button" class="btn btn-primary" [disabled]="!cityDraft.name.en" (click)="addCity()">Add city</button>
         </div>
         <p class="hint">When fixed pricing is off, delivery uses the distance and fuel calculation from the Delivery tab.</p>
 
@@ -93,8 +98,8 @@
             <label class="check-row"><input type="checkbox" [(ngModel)]="city.useFixedDeliveryFee" /> Fixed price</label>
             <input type="number" min="0" step="0.01" [disabled]="!city.useFixedDeliveryFee" [(ngModel)]="city.deliveryFee" aria-label="Fixed delivery fee" />
             <label class="check-row"><input type="checkbox" [(ngModel)]="city.isActive" /> Active</label>
-            <button type="button" class="save" (click)="saveCity(city)">Save</button>
-            <button type="button" class="delete" (click)="removeCity(city)">Remove</button>
+            <button type="button" class="btn btn-sm" (click)="saveCity(city)">Save</button>
+            <button type="button" class="link-danger" (click)="removeCity(city)">Remove</button>
           </div>
         } @empty {
           <p class="hint">No delivery cities have been added yet.</p>

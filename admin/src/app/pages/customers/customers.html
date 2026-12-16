@@ -1,20 +1,20 @@
-<div class="max-w-5xl mx-auto px-6 py-8">
-  <div class="flex flex-wrap items-end justify-between gap-4">
+<div class="page">
+  <header class="page-head">
     <div>
-      <h1 class="text-xl font-semibold text-stone-900">Customers signed in now</h1>
-      <p class="text-sm text-stone-600 mt-1">{{ rows().length }} signed in</p>
+      <h1>Signed-in customers</h1>
+      <p class="page-hint">{{ rows().length }} customers are signed in right now. “Sign out” ends that device’s session; their account and orders stay.</p>
     </div>
     <label class="text-sm">
       <span class="sr-only">Search customers</span>
-      <input class="field w-64" placeholder="Search name, email or phone"
+      <input class="input w-64" placeholder="Search name, email or phone"
              [ngModel]="search()" (ngModelChange)="search.set($event)">
     </label>
-  </div>
+  </header>
 
   <app-error-line [message]="error()" />
 
   <div class="overflow-x-auto mt-6">
-    <table class="w-full text-sm border-t-2 border-stone-900 min-w-[44rem]">
+    <table class="tbl min-w-[44rem]">
       <thead>
         <tr class="text-left text-stone-500 border-b border-stone-400">
           <th class="font-normal py-2 pr-3">Customer</th>
@@ -40,7 +40,7 @@
           </tr>
         } @empty {
           <tr>
-            <td colspan="6" class="py-8 text-stone-500">
+            <td colspan="6" class="empty-row">
               {{ search() ? 'No signed-in customer matches that search.' : 'Nobody is signed in right now.' }}
             </td>
           </tr>

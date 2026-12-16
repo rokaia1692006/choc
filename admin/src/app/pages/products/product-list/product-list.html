@@ -1,4 +1,11 @@
-<header class="top"><h2>Boxes</h2><div class="actions"><a class="btn" routerLink="/card-customizations">Card designs</a><a class="btn btn-primary" routerLink="/products/new">Create box</a></div></header>
+<div class="page">
+<header class="page-head">
+  <div>
+    <h1><span class="step-tag">Step 3</span>Boxes</h1>
+    <p class="page-hint">What customers buy. Each box is filled with bonbons and bars from step 2. A “reprice” tag means ingredient costs changed since the price was set.</p>
+  </div>
+  <div class="page-actions"><a class="btn btn-primary" routerLink="/products/new">+ New box</a></div>
+</header>
 @if (error()) { <p class="err" role="alert">{{ error() }}</p> }
 @if (products().length === 0) {
   <p class="empty">No boxes yet. Your bonbons and bars are in <a routerLink="/built-products">Built products</a>. Add a box here to sell them.</p>
@@ -20,9 +27,10 @@
               @if (p.availability.until) { until {{ p.availability.until | date: 'd MMM y' }} }
             } @else { Year-round }
           </td>
-          <td class="act"><a class="btn" [routerLink]="['/products', p.id]">Edit</a> <button class="btn btn-danger" (click)="remove(p)">Delete</button></td>
+          <td class="act"><a class="btn btn-sm" [routerLink]="['/products', p.id]">Edit</a> <button type="button" class="link-danger ml-2" (click)="remove(p)">Delete</button></td>
         </tr>
       }
     </tbody>
   </table>
 }
+</div>

@@ -83,7 +83,7 @@ export interface StorefrontBonbon {
   available: boolean;
 }
 
-export interface StorefrontProduct extends Omit<Product, 'recipe' | 'ingredientCost' | 'profitPercent' | 'profitMode' | 'roundTo' | 'priceOverride' | 'otherCost' | 'needsReprice' | 'status' | 'stockQuantity' | 'box'> {
+export interface StorefrontProduct extends Omit<Product, 'recipe' | 'ingredientCost' | 'productionBatchSize' | 'productionDaysPerBatch' | 'profitPercent' | 'profitMode' | 'roundTo' | 'priceOverride' | 'otherCost' | 'needsReprice' | 'status' | 'stockQuantity' | 'box'> {
   inStock: boolean;
   ingredientNames: LocalizedText[];
   cardCustomization: CardCustomization | null;

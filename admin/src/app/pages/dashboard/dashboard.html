@@ -1,12 +1,16 @@
-<div class="max-w-6xl mx-auto px-6 py-8">
-  <h1 class="text-xl font-semibold text-stone-900">Dashboard</h1>
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Sales &amp; profit</h1>
+      <p class="page-hint">Orders, sales, costs and profit for each period. Use the tabs under the table to change what the chart shows.</p>
+    </div>
+  </header>
 
   <app-error-line [message]="error()" />
 
-  <h2 class="font-semibold text-stone-900 mt-8">Sales and profit</h2>
-
+  
   <div class="overflow-x-auto">
-    <table class="w-full text-sm mt-3 border-t-2 border-stone-900 min-w-136">
+    <table class="tbl min-w-136">
       <thead>
         <tr class="text-right text-stone-500 border-b border-stone-400">
           <th class="font-normal py-2 pr-3 text-left">Period</th>

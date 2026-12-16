@@ -1,7 +1,7 @@
 <main class="customizer">
   <header class="page-head">
-    <div><p class="eyebrow">STOREFRONT DESIGN</p><h1>Product card designs</h1><p class="hint">Save reusable HTML/CSS accents. Staff can assign an active design when editing a product.</p></div>
-    <button class="btn" type="button" (click)="reset()">New design</button>
+    <div><h1>Card designs</h1><p class="page-hint">Custom looks for product cards in the shop. Mark a design “available” and staff can pick it when editing a box.</p></div>
+    <button class="btn btn-primary" type="button" (click)="reset()">+ New design</button>
   </header>
 
   @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }

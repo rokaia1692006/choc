@@ -1,4 +1,11 @@
-<header class="top"><h2>{{ id ? 'Edit product' : 'Create box' }}</h2><a routerLink="/products">Back to boxes</a></header>
+<div class="page">
+<header class="page-head">
+  <div>
+    <a class="back-link" routerLink="/products">← Boxes</a>
+    <h1>{{ id ? 'Edit box' : 'New box' }}</h1>
+    <p class="page-hint">Work down the sections. Keep the status on Draft until it’s ready; customers only see Active boxes.</p>
+  </div>
+</header>
 <form [formGroup]="form" (ngSubmit)="save()">
   <fieldset class="card"><legend>What is this product?</legend>
     <p class="hint">Bonbons and bars are components. Create a box here to sell them to customers.</p>
@@ -151,3 +158,4 @@
   @if (error()) { <p class="err" role="alert">{{ error() }}</p> }
   <div class="bar"><button class="btn btn-primary" [disabled]="saving()">Save product</button><a class="btn" routerLink="/products">Cancel</a></div>
 </form>
+</div>

@@ -1,4 +1,5 @@
 import { LocalizedText } from './Localized';
+import { Customer } from './Customer';
 
 export type OrderStatus = 'pending' | 'accepted' | 'preparing' | 'out_for_delivery' | 'done' | 'delivered' | 'cancelled';
 export type PaymentMethod = 'card' | 'wallet' | 'cash_on_delivery';
@@ -27,6 +28,12 @@ export interface PlaceOrderRequest {
   lines: CartLineRequest[];
   latitude?: number | null;
   longitude?: number | null;
+  // Guest checkout: only required for card payments (the gateway needs one) or when createAccount is true.
+  email?: string | null;
+  // Turns a guest order into a real account using the checkout details. password and verificationToken
+  // (from confirming the registration-purpose email OTP) are then required.
+  createAccount?: boolean;
+  password?: string;
   verificationToken?: string;
 }
 
@@ -93,6 +100,8 @@ export interface DeliveryOrderLine {
 export interface PlaceOrderResponse {
   order: Order;
   paymentUrl: string | null;
+  // Present only when this request created a new account (guest checkout + createAccount).
+  account?: Customer | null;
 }
 
 export interface DeliveryAvailability {
