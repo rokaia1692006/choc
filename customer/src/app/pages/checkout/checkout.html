@@ -46,30 +46,65 @@
                 </div>
               }
 
-              @if (mapLoading()) {
-                <div class="map-status">{{ lang.isArabic() ? 'الخريطة بتحمّل...' : 'Loading map...' }}</div>
-              } @else if (mapUnavailable()) {
+              @if (mapUnavailable()) {
                 <div class="map-status">{{ lang.isArabic() ? 'الخريطة مش شغالة دلوقتي.' : 'Map is currently unavailable.' }}</div>
-              } @else {
-                <div class="map-preview">
+              }
+              <div class="map-preview" [hidden]="mapUnavailable()">
+                <div class="map-search">
+                  <input
+                    type="search"
+                    name="addressSearch"
+                    autocomplete="off"
+                    [(ngModel)]="searchQuery"
+                    (ngModelChange)="onSearchInput()"
+                    (focus)="searchOpen.set(searchResults().length > 0)"
+                    (blur)="closeSearchSoon()"
+                    (keydown.enter)="$event.preventDefault(); searchResults().length && selectSearchResult(searchResults()[0])"
+                    (keydown.escape)="searchOpen.set(false)"
+                    [placeholder]="lang.isArabic() ? 'دوّر على عنوانك أو مكان قريب منك' : 'Search for your address or a nearby place'"
+                    [attr.aria-label]="lang.isArabic() ? 'دوّر على العنوان' : 'Search address'"
+                    aria-autocomplete="list"
+                    [attr.aria-expanded]="searchOpen()" />
+                  @if (searching()) {
+                    <span class="map-search-spinner" aria-hidden="true"></span>
+                  }
+                  @if (searchOpen()) {
+                    <ul class="map-search-results" role="listbox">
+                      @for (place of searchResults(); track place.id) {
+                        <li role="option" (mousedown)="$event.preventDefault()" (click)="selectSearchResult(place)">
+                          <strong>{{ place.name }}</strong>
+                          @if (place.fullAddress && place.fullAddress !== place.name) {
+                            <span>{{ place.fullAddress }}</span>
+                          }
+                        </li>
+                      } @empty {
+                        <li class="map-search-empty">{{ lang.isArabic() ? 'مفيش نتايج.' : 'No results found.' }}</li>
+                      }
+                    </ul>
+                  }
+                </div>
+                <div class="map-canvas">
                   <div
                     #deliveryMap
                     class="delivery-map"
                     [attr.aria-label]="lang.isArabic() ? 'خريطة مكان التوصيل' : 'Delivery location map'">
                   </div>
-                  <div class="map-preview-footer">
-                    <span>{{ lang.isArabic() ? 'حرّك الدبوس أو دوس على الخريطة عشان تحدد مكانك' : 'Drag the pin or tap the map to select your location' }}</span>
-                    @if (latitude() !== null && longitude() !== null) {
-                      <a
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        [href]="'https://www.google.com/maps/search/?api=1&query=' + latitude() + ',' + longitude()">
-                        {{ lang.isArabic() ? 'افتح في خرائط جوجل' : 'Open in Google Maps' }}
-                      </a>
-                    }
-                  </div>
+                  @if (mapLoading()) {
+                    <div class="map-loading">{{ lang.isArabic() ? 'الخريطة بتحمّل...' : 'Loading map...' }}</div>
+                  }
                 </div>
-              }
+                <div class="map-preview-footer">
+                  <span>{{ lang.isArabic() ? 'دوّر على عنوانك، أو حرّك الدبوس أو دوس على الخريطة عشان تحدد مكانك' : 'Search, drag the pin or tap the map to select your location' }}</span>
+                  @if (latitude() !== null && longitude() !== null) {
+                    <a
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      [href]="'https://www.google.com/maps/search/?api=1&query=' + latitude() + ',' + longitude()">
+                      {{ lang.isArabic() ? 'افتح في خرائط جوجل' : 'Open in Google Maps' }}
+                    </a>
+                  }
+                </div>
+              </div>
             </div>
 
             <div class="formrow">

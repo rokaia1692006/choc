@@ -16,6 +16,7 @@ import { Error } from 'src/app/shared/components/error/error';
 import { CityService } from '../../core/services/city.service';
 import { Captcha } from '../../shared/components/captcha/captcha';
 import type { City } from '@contracts/city';
+import { MapboxService, MapPlace } from '../../core/services/mapbox';
 import * as L from 'leaflet';
 @Component({
   selector: 'app-checkout',
@@ -32,6 +33,7 @@ export class Checkout implements AfterViewInit {
   lang = inject(LanguageService);
   private destroyRef = inject(DestroyRef);
   private cityService = inject(CityService);
+  private mapbox = inject(MapboxService);
 
   @ViewChild('deliveryMap') deliveryMapElement?: ElementRef<HTMLDivElement>;
   @ViewChild(Captcha) accountCaptcha?: Captcha;
@@ -40,6 +42,13 @@ export class Checkout implements AfterViewInit {
   private mapInitialized = false;
   mapLoading = signal(false);
   mapUnavailable = signal(false);
+
+  searchQuery = '';
+  searchResults = signal<MapPlace[]>([]);
+  searching = signal(false);
+  searchOpen = signal(false);
+  private searchTimer?: ReturnType<typeof setTimeout>;
+  private searchAbort?: AbortController;
 
   error = signal('');
   success = signal('');
@@ -81,7 +90,13 @@ export class Checkout implements AfterViewInit {
     const timer = setInterval(() => {
       if (typeof document === 'undefined' || document.visibilityState === 'visible') this.refreshAvailability(true);
     }, 60_000);
-    this.destroyRef.onDestroy(() => { clearInterval(timer); this.availabilityRequest?.unsubscribe(); });
+    this.destroyRef.onDestroy(() => {
+      clearInterval(timer);
+      this.availabilityRequest?.unsubscribe();
+      clearTimeout(this.searchTimer);
+      this.searchAbort?.abort();
+      this.deliveryMap?.remove();
+    });
     this.order.getPaymentMethods().subscribe({
       next: methods => this.cardAvailable.set(methods.card),
       error: () => this.cardAvailable.set(false),
@@ -92,7 +107,7 @@ export class Checkout implements AfterViewInit {
         this.applyCityFee();
         if (this.latitude() !== null && this.longitude() !== null) {
           this.detectCityByCoordinates(this.latitude()!, this.longitude()!);
-          void this.detectCityFromLocation(new L.LatLng(this.latitude()!, this.longitude()!));
+          void this.detectCityFromLocation(this.latitude()!, this.longitude()!);
         }
       },
       error: () => this.error.set(this.lang.isArabic() ? 'مقدرناش نحمّل مدن التوصيل.' : 'Could not load delivery cities.')
@@ -569,10 +584,16 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
       const latitude = this.latitude() ?? 30.0444;
       const longitude = this.longitude() ?? 31.2357;
 
+      const config = await this.mapbox.config();
+      if (!config.accessToken) throw new globalThis.Error('Mapbox access token is not configured (set Mapbox__AccessToken on the API).');
+      if (this.mapInitialized) return;
+
       this.deliveryMap = L.map(element, { attributionControl: true }).setView([latitude, longitude], 15);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap contributors',
-        maxZoom: 19,
+      L.tileLayer(this.mapbox.tileUrl(config), {
+        attribution: this.mapbox.attribution,
+        tileSize: 512,
+        zoomOffset: -1,
+        maxZoom: 20,
       }).addTo(this.deliveryMap);
 
       const deliveryIcon = L.icon({
@@ -604,7 +625,8 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
           { enableHighAccuracy: true, timeout: 10_000 }
         );
       }
-    } catch {
+    } catch (error) {
+      console.warn('Delivery map failed to load:', error);
       this.mapUnavailable.set(true);
       this.error.set(this.lang.isArabic()
         ? 'الخريطة محمّلتش. جرّب تاني.'
@@ -615,7 +637,58 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
     }
   }
 
-  private setDeliveryLocation(latitude: number, longitude: number): void {
+  onSearchInput(): void {
+    clearTimeout(this.searchTimer);
+    this.searchAbort?.abort();
+    const query = this.searchQuery.trim();
+    if (query.length < 3) {
+      this.searchResults.set([]);
+      this.searching.set(false);
+      return;
+    }
+    this.searching.set(true);
+    this.searchTimer = setTimeout(() => void this.runSearch(query), 300);
+  }
+
+  private async runSearch(query: string): Promise<void> {
+    const abort = new AbortController();
+    this.searchAbort = abort;
+    try {
+      const near = this.latitude() !== null && this.longitude() !== null
+        ? { latitude: this.latitude()!, longitude: this.longitude()! }
+        : this.firstCityCenter();
+      const results = await this.mapbox.search(query, this.lang.isArabic() ? 'ar' : 'en', near, abort.signal);
+      if (abort.signal.aborted) return;
+      this.searchResults.set(results);
+      this.searchOpen.set(true);
+    } catch (error) {
+      if (!abort.signal.aborted) {
+        console.warn('Address search failed:', error);
+        this.searchResults.set([]);
+      }
+    } finally {
+      if (this.searchAbort === abort) this.searching.set(false);
+    }
+  }
+
+  selectSearchResult(place: MapPlace): void {
+    this.searchOpen.set(false);
+    this.searchResults.set([]);
+    this.searchQuery = place.fullAddress || place.name;
+    this.deliveryMap?.setZoom(Math.max(this.deliveryMap.getZoom(), 17));
+    this.setDeliveryLocation(place.latitude, place.longitude, place);
+  }
+
+  closeSearchSoon(): void {
+    setTimeout(() => this.searchOpen.set(false), 150);
+  }
+
+  private firstCityCenter(): { latitude: number; longitude: number } | undefined {
+    const city = this.cities().find(item => item.isActive && item.latitude != null && item.longitude != null);
+    return city ? { latitude: city.latitude!, longitude: city.longitude! } : undefined;
+  }
+
+  private setDeliveryLocation(latitude: number, longitude: number, place?: MapPlace): void {
     const allowedCity = this.detectCityByCoordinates(latitude, longitude);
     if (!allowedCity) {
       this.form.address = '';
@@ -646,35 +719,32 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
     const position = new L.LatLng(latitude, longitude);
     this.deliveryMarker?.setLatLng(position);
     this.deliveryMap?.panTo(position);
-    void this.detectCityFromLocation(position);
+    if (place) this.applyPlace(place);
+    else void this.detectCityFromLocation(latitude, longitude);
     this.refreshAvailability();
   }
 
-  private async detectCityFromLocation(position: L.LatLng): Promise<void> {
+  private async detectCityFromLocation(latitude: number, longitude: number): Promise<void> {
     try {
-      const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${position.lat}&lon=${position.lng}&accept-language=${this.lang.isArabic() ? 'ar' : 'en'}`;
-      const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
-      if (!response.ok) return;
-      const data = await response.json();
-      const address = data.address ?? {};
-      const house = address.house_number ?? '';
-      const street = address.road ?? address.pedestrian ?? address.residential ?? '';
-      const exactAddress = [house, street].filter(Boolean).join(' ').trim();
-      if (exactAddress) this.form.address = exactAddress;
-      else if (typeof data.display_name === 'string') this.form.address = data.display_name;
-
-      const locality = address.city || address.town || address.village || address.county || '';
-      if (locality) {
-        const city = this.cities().find(item =>
-          this.normalizeCityName(item.name.en) === this.normalizeCityName(locality)
-          || this.normalizeCityName(item.name.ar) === this.normalizeCityName(locality));
-        if (city) {
-          this.form.city = city.name.en;
-          this.applyCityFee();
-        }
-      }
+      const place = await this.mapbox.reverse(latitude, longitude, this.lang.isArabic() ? 'ar' : 'en');
+      if (place && this.latitude() === latitude && this.longitude() === longitude) this.applyPlace(place);
     } catch (error) {
       console.warn('Reverse geocoding failed:', error);
+    }
+  }
+
+  private applyPlace(place: MapPlace): void {
+    const address = place.streetAddress || place.fullAddress || place.name;
+    if (address) this.form.address = address;
+
+    const locality = place.locality;
+    if (!locality) return;
+    const city = this.cities().find(item =>
+      this.normalizeCityName(item.name.en) === this.normalizeCityName(locality)
+      || this.normalizeCityName(item.name.ar) === this.normalizeCityName(locality));
+    if (city) {
+      this.form.city = city.name.en;
+      this.applyCityFee();
     }
   }
   private detectCityByCoordinates(latitude: number, longitude: number): boolean {
