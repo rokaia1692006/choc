@@ -49,6 +49,53 @@
       </section>
 
       <section>
+        <h2>Order capacity</h2>
+        <p class="hint">Limits keep the workload manageable. Order size is measured in <b>units</b> (quantity × pieces per box), so bigger orders use more capacity. 0 means no limit.</p>
+        <div class="grid">
+          <label>Max orders per day<input type="number" min="0" max="1000" step="1" [(ngModel)]="s.dailyOrderLimit" /></label>
+          <label>Max units per day<input type="number" min="0" max="100000" step="1" [(ngModel)]="s.dailyProductionUnitLimit" /></label>
+          <label>Default max units per week<input type="number" min="0" max="1000000" step="1" [(ngModel)]="s.weeklyUnitLimit" /></label>
+        </div>
+        <p class="hint">These three save with “Save delivery settings”. Weeks run Saturday to Friday; closed days take no orders.</p>
+
+        <h3 class="week-heading">Upcoming weeks</h3>
+        <p class="hint">Set a limit for a specific week to override the default (each row saves on its own). Leave it empty and save to go back to the default.</p>
+        <div class="week-table" role="table" aria-label="Weekly capacity">
+          <div class="week-row week-head" role="row">
+            <span role="columnheader">Week</span>
+            <span role="columnheader">Open days</span>
+            <span role="columnheader">Booked</span>
+            <span role="columnheader">This week's limit</span>
+            <span role="columnheader"></span>
+          </div>
+          @for (week of weeks(); track week.weekStart) {
+            <div class="week-row" role="row">
+              <span role="cell">{{ formatDay(week.weekStart) }} – {{ formatDay(week.weekEnd) }}</span>
+              <span role="cell">{{ week.openDays }}</span>
+              <span role="cell" class="week-usage">
+                {{ week.usedUnits }} {{ week.limit > 0 ? '/ ' + week.limit : '' }} units · {{ week.orders }} {{ week.orders === 1 ? 'order' : 'orders' }}
+                @if (week.limit > 0) {
+                  <span class="week-bar" [class.full]="week.usedUnits >= week.limit"><span [style.width.%]="weekPercent(week)"></span></span>
+                }
+              </span>
+              <span role="cell">
+                <input type="number" min="0" step="1" [placeholder]="'Default (' + ((s.weeklyUnitLimit ?? 0) > 0 ? s.weeklyUnitLimit : 'no limit') + ')'"
+                       [(ngModel)]="weekInputs[week.weekStart]" [attr.aria-label]="'Limit for the week of ' + formatDay(week.weekStart)" />
+              </span>
+              <span role="cell" class="week-actions">
+                <button type="button" class="btn btn-sm" (click)="saveWeek(week)">Save</button>
+                @if (week.isCustom) {
+                  <button type="button" class="link-danger" (click)="resetWeek(week)">Use default</button>
+                }
+              </span>
+            </div>
+          } @empty {
+            <p class="hint">No weeks to show.</p>
+          }
+        </div>
+      </section>
+
+      <section>
         <h2>Delivery pricing</h2>
         <div class="grid">
           <label>Base fee<input type="number" min="0" step="0.01" [(ngModel)]="s.deliveryBaseFee" /></label>

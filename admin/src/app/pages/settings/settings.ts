@@ -1,7 +1,7 @@
 import { Component, OnInit, OnDestroy, inject, signal, ViewChild, ElementRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ScheduleService } from '../../core/services/schedule.service';
-import { ScheduleSettings } from '../../core/models/dashboard.model';
+import { ScheduleSettings, WeekCapacity } from '../../core/models/dashboard.model';
 import * as L from 'leaflet';
 import { CityService } from '../../core/services/city.service';
 import { City } from '@contracts/city';
@@ -40,11 +40,15 @@ export class SettingsPage implements OnInit, OnDestroy {
   cities = signal<City[]>([]);
   cityDraft: City = { id: '', name: { en: '', ar: '' }, isActive: true, sortOrder: 0, deliveryFee: 40, useFixedDeliveryFee: false, latitude: null, longitude: null, serviceRadiusKm: 20 };
   closed = signal<ReadonlySet<string>>(new Set());
+  weeks = signal<WeekCapacity[]>([]);
+  /** Editable per-week limit inputs, keyed by week start. */
+  weekInputs: Record<string, number | null> = {};
   cityMapAddress = '';
 
   ngOnInit(): void {
     this.load();
     this.loadCities();
+    this.loadWeeks();
   }
 
   ngOnDestroy(): void {
@@ -247,6 +251,7 @@ export class SettingsPage implements OnInit, OnDestroy {
           fuelPricePerLiter: settings.fuelPricePerLiter ?? 0,
           vehicleEfficiencyKmPerLiter: settings.vehicleEfficiencyKmPerLiter ?? 0,
           deliveryPricePerKm: settings.deliveryPricePerKm ?? 0,
+          weeklyUnitLimit: settings.weeklyUnitLimit ?? 0,
         });
         setTimeout(() => void this.initializeMap(), 0);
       },
@@ -280,10 +285,18 @@ export class SettingsPage implements OnInit, OnDestroy {
       return;
     }
 
+    if (!this.isWholeNumber(settings.dailyOrderLimit, 1000)
+      || !this.isWholeNumber(settings.dailyProductionUnitLimit, 100000)
+      || !this.isWholeNumber(settings.weeklyUnitLimit ?? 0, 1000000)) {
+      this.error.set('Capacity limits must be whole numbers of 0 or more (0 means no limit).');
+      return;
+    }
+
     this.api.saveSettings(settings).subscribe({
       next: () => {
         this.error.set('');
         this.message.set('Delivery settings saved.');
+        this.loadWeeks();
       },
       error: () => this.error.set('Could not save delivery settings.'),
     });
@@ -359,6 +372,59 @@ export class SettingsPage implements OnInit, OnDestroy {
     });
   }
 
+  loadWeeks(): void {
+    this.api.weeks(8).subscribe({
+      next: weeks => {
+        this.weeks.set(weeks);
+        this.weekInputs = Object.fromEntries(weeks.map(week => [week.weekStart, week.isCustom ? week.limit : null]));
+      },
+      error: () => this.error.set('Could not load weekly capacity.'),
+    });
+  }
+
+  saveWeek(week: WeekCapacity): void {
+    const value = this.weekInputs[week.weekStart];
+    if (value === null || value === undefined || (value as unknown) === '') {
+      this.resetWeek(week);
+      return;
+    }
+    if (!this.isWholeNumber(value, 1000000)) {
+      this.error.set('A week limit must be a whole number of 0 or more (0 means no limit).');
+      return;
+    }
+    this.api.setWeek(week.weekStart, value).subscribe({
+      next: () => {
+        this.error.set('');
+        this.message.set(`Capacity for the week of ${this.formatDay(week.weekStart)} set to ${value === 0 ? 'no limit' : value + ' units'}.`);
+        this.loadWeeks();
+      },
+      error: () => this.error.set('Could not save that week\'s capacity.'),
+    });
+  }
+
+  resetWeek(week: WeekCapacity): void {
+    this.api.setWeek(week.weekStart, null).subscribe({
+      next: () => {
+        this.error.set('');
+        this.message.set(`The week of ${this.formatDay(week.weekStart)} now uses the default weekly limit.`);
+        this.loadWeeks();
+      },
+      error: () => this.error.set('Could not reset that week\'s capacity.'),
+    });
+  }
+
+  formatDay(date: string): string {
+    return new Date(`${date}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  }
+
+  weekPercent(week: WeekCapacity): number {
+    return week.limit > 0 ? Math.min(100, Math.round((week.usedUnits / week.limit) * 100)) : 0;
+  }
+
+  private isWholeNumber(value: unknown, max: number): boolean {
+    return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= max;
+  }
+
   loadMonth(range: DateRange): void {
     this.api.closedDays(range.from, range.to).subscribe({
       next: days => this.closed.update(current => {
@@ -375,7 +441,10 @@ export class SettingsPage implements OnInit, OnDestroy {
     this.markClosed(date, close);
     this.error.set('');
     this.api.setClosed(date, close).subscribe({
-      next: () => this.message.set(close ? `Closed ${date} for delivery.` : `Reopened ${date} for delivery.`),
+      next: () => {
+        this.message.set(close ? `Closed ${date} for delivery.` : `Reopened ${date} for delivery.`);
+        this.loadWeeks();
+      },
       error: () => {
         this.markClosed(date, !close);
         this.error.set('That change was not saved. The date was restored.');

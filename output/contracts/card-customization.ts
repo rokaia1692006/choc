@@ -35,15 +35,25 @@ const resolveImageUrl = (value: string): { url: string; source: string } | null 
   }
 };
 
+/** Message the parent page posts into a card iframe to update its button without reloading it (avoids a flash). */
+export const CARD_STATE_MESSAGE = 'choc-card-state';
+
+/** The add-to-cart button / quantity controls markup that `{{button}}` expands to. */
+export const cardButtonHtml = (
+  values: Pick<CardPreviewValues, 'button' | 'addLabel' | 'removeLabel' | 'buttonDisabled' | 'quantity'>,
+): string => {
+  const quantity = Math.max(0, Math.floor(values.quantity));
+  return quantity > 0
+    ? `<div class="card-quantity-controls" data-card-button><button class="card-quantity-remove" type="button" data-card-action="remove" aria-label="${escapeHtml(values.removeLabel)}">−</button><span>${quantity}</span><button class="card-quantity-add" type="button" data-card-action="add" aria-label="${escapeHtml(values.addLabel)}"${values.buttonDisabled ? ' disabled' : ''}>+</button></div>`
+    : `<button class="card-action-button" type="button" data-card-button data-card-action="add"${values.buttonDisabled ? ' disabled' : ''}>${escapeHtml(values.button)}</button>`;
+};
+
 export const cardCustomizationDocument = (
   customization: Pick<CardCustomization, 'html' | 'css'>,
   values: CardPreviewValues,
 ): string => {
   const image = resolveImageUrl(values.image);
-  const quantity = Math.max(0, Math.floor(values.quantity));
-  const button = quantity > 0
-    ? `<div class="card-quantity-controls"><button class="card-quantity-remove" type="button" data-card-action="remove" aria-label="${escapeHtml(values.removeLabel)}">−</button><span>${quantity}</span><button class="card-quantity-add" type="button" data-card-action="add" aria-label="${escapeHtml(values.addLabel)}"${values.buttonDisabled ? ' disabled' : ''}>+</button></div>`
-    : `<button class="card-action-button" type="button" data-card-action="add"${values.buttonDisabled ? ' disabled' : ''}>${escapeHtml(values.button)}</button>`;
+  const button = cardButtonHtml(values);
   const html = customization.html
     .replaceAll('{{image}}', escapeHtml(image?.url ?? ''))
     .replaceAll('{{name}}', escapeHtml(values.name))
@@ -57,6 +67,7 @@ export const cardCustomizationDocument = (
   const quantityStyles = `.card-action-button,.card-quantity-controls{margin-top:1rem;border-top:1px solid var(--color-border);padding-top:1rem}.card-quantity-controls{display:flex;align-items:center;justify-content:center;gap:0;width:100%;height:56px;background:transparent;color:var(--color-text);font-family:var(--font-shop-quantity)}.card-quantity-controls button{min-width:0;padding:6px 14px;border:0;background:transparent;color:var(--color-text);font-family:var(--font-body);font-size:var(--font-size-shop-quantity-button);font-weight:var(--font-weight-shop-quantity-button);letter-spacing:normal;text-transform:none;line-height:1;cursor:pointer;transition:color .2s ease;flex-shrink:0}.card-quantity-controls button:hover:not(:disabled){background:transparent;color:var(--color-shop-ruby)}.card-quantity-controls button:disabled{background:transparent;color:var(--color-text-muted);cursor:not-allowed;opacity:.72}.card-quantity-controls span{min-width:40px;flex:1;padding:6px 0;text-align:center;font-family:var(--font-shop-quantity);font-size:var(--font-size-shop-quantity);font-weight:var(--font-weight-shop-quantity)}`;
   const imageSources = ['data:', image?.source].filter(Boolean).join(' ');
   const nonce = globalThis.crypto.randomUUID().replaceAll('-', '');
-  const bridge = `document.addEventListener('click',event=>{const target=event.target;if(!(target instanceof Element))return;const button=target.closest('[data-card-action]');if(button instanceof HTMLButtonElement){if(!button.disabled)parent.postMessage({type:'choc-card-action',action:button.dataset.cardAction},'*');return}parent.postMessage({type:'choc-card-action',action:'open'},'*')});`;
+  const bridge = `document.addEventListener('click',event=>{const target=event.target;if(!(target instanceof Element))return;const button=target.closest('[data-card-action]');if(button instanceof HTMLButtonElement){if(!button.disabled)parent.postMessage({type:'choc-card-action',action:button.dataset.cardAction},'*');return}parent.postMessage({type:'choc-card-action',action:'open'},'*')});`
+    + `window.addEventListener('message',event=>{if(event.source!==parent)return;const data=event.data;if(!data||data.type!=='${CARD_STATE_MESSAGE}'||typeof data.buttonHtml!=='string')return;document.querySelectorAll('[data-card-button]').forEach(element=>{element.outerHTML=data.buttonHtml})});`;
   return `<!doctype html><html data-theme="${theme}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${imageSources}; style-src 'unsafe-inline' https://fonts.googleapis.com; script-src 'nonce-${nonce}'; font-src https://fonts.gstatic.com; form-action 'none'; base-uri 'none'"><style>@import url('https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700&family=Amiri:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:wght@0,500;0,600;0,700;1,500;1,600&display=swap');*,*::before,*::after{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}svg{display:block;max-width:100%;height:auto}${css}${themeStyles}${quantityStyles}</style><script nonce="${nonce}">${bridge}</script></head><body>${html}</body></html>`;
 };

@@ -2,7 +2,7 @@ import { Component, ElementRef, HostListener, Input, OnChanges, SimpleChanges, V
 import { CommonModule } from '@angular/common';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { Router } from '@angular/router';
-import { cardCustomizationDocument } from '@contracts/card-customization';
+import { CARD_STATE_MESSAGE, cardButtonHtml, cardCustomizationDocument } from '@contracts/card-customization';
 import { Product, isProductAvailableNow, productAvailabilityMessage } from '../../../core/models/products';
 import { CartService } from '../../../core/services/cart';
 import { CurrencyService } from '../../../core/services/currency';
@@ -22,6 +22,8 @@ export class ProductCards implements OnChanges {
   @ViewChild('customizationFrame') private customizationFrame?: ElementRef<HTMLIFrameElement>;
   private sanitizer = inject(DomSanitizer);
   private customizationPreviewKey: string | null = null;
+  /** Current button/quantity markup; sent into the iframe instead of rebuilding it, so clicks don't make the card flash. */
+  private customizationButtonHtml = '';
   cardCustomizationPreview: SafeHtml | null = null;
 currency = inject(CurrencyService);
 lang = inject(LanguageService);
@@ -70,12 +72,33 @@ theme = inject(ThemeService);
       quantity: this.matchingCartQuantity,
       isDark: this.theme.isDark(),
     };
-    const previewKey = JSON.stringify([this.product.id, customization, values]);
-    if (previewKey === this.customizationPreviewKey) return;
+    // Only what the card looks like rebuilds the iframe; the button/quantity is pushed in live (see postButtonState).
+    const { button, buttonDisabled, quantity, ...appearance } = values;
+    const buttonHtml = cardButtonHtml(values);
+    const previewKey = JSON.stringify([this.product.id, customization, appearance]);
+    if (previewKey === this.customizationPreviewKey) {
+      if (buttonHtml !== this.customizationButtonHtml) {
+        this.customizationButtonHtml = buttonHtml;
+        this.postButtonState();
+      }
+      return;
+    }
 
     const document = cardCustomizationDocument(customization, values);
     this.customizationPreviewKey = previewKey;
+    this.customizationButtonHtml = buttonHtml;
     this.cardCustomizationPreview = this.sanitizer.bypassSecurityTrustHtml(document);
+  }
+
+  /** Re-sends the latest button state once the iframe (re)loads, in case it changed while loading. */
+  onCustomizationFrameLoad(): void {
+    this.postButtonState();
+  }
+
+  private postButtonState(): void {
+    // The iframe is sandboxed without same-origin, so its origin is opaque ("null"): '*' is the only usable target.
+    this.customizationFrame?.nativeElement.contentWindow?.postMessage(
+      { type: CARD_STATE_MESSAGE, buttonHtml: this.customizationButtonHtml }, '*');
   }
 
   @HostListener('window:message', ['$event'])

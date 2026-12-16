@@ -55,9 +55,21 @@ export class Captcha implements AfterViewInit, OnDestroy {
     }
   }
 
+  private static readonly scriptUrl = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+
+  /** Loads the Turnstile script the first time a captcha is shown, instead of on every page. */
+  private static loadScript() {
+    if (document.querySelector(`script[src="${Captcha.scriptUrl}"]`)) return;
+    const script = document.createElement('script');
+    script.src = Captcha.scriptUrl;
+    script.async = true;
+    document.head.appendChild(script);
+  }
+
   private whenReady(run: () => void) {
     if (this.destroyed) return;
     if (typeof turnstile !== 'undefined') return run();
+    if (this.attempts === 0) Captcha.loadScript();
     if (++this.attempts > 100) {
       this.configurationError.set('CAPTCHA could not be loaded. Check your connection or disable content blockers, then reload.');
       return;

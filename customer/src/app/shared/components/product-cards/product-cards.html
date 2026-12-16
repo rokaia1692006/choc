@@ -1,6 +1,6 @@
 <div class="productCard" role="link" tabindex="0" [attr.aria-label]="displayName" (click)="openProduct()" (keydown.enter)="openProduct()">
   @if (cardCustomizationPreview; as customizationPreview) {
-    <iframe #customizationFrame class="card-customization" [title]="'Customized product card for ' + displayName" sandbox="allow-scripts" loading="lazy" referrerpolicy="no-referrer" [srcdoc]="customizationPreview"></iframe>
+    <iframe #customizationFrame class="card-customization" [title]="'Customized product card for ' + displayName" sandbox="allow-scripts" loading="lazy" referrerpolicy="no-referrer" [srcdoc]="customizationPreview" (load)="onCustomizationFrameLoad()"></iframe>
   } @else {
     <div class="product-image">
       <img [src]="product.image" alt="{{ product.name }}" class="image" loading="lazy" decoding="async">

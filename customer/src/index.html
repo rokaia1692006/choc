@@ -5,8 +5,14 @@
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Cocoa</title>
+  <!-- Open connections early: fonts, and the API host that serves product images. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://choc-demo-api-production-0a79ba06.up.railway.app">
+    <!-- Fonts as a <link> (not a CSS @import) so the production build inlines them instead of a 3-step request chain. -->
+    <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700&family=Amiri:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
   <script src="config.js"></script>
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>    <meta name="title" content="Cocoa">
+    <!-- Turnstile is loaded on demand by the captcha component (only pages that need it). -->    <meta name="title" content="Cocoa">
     <meta name="description" content="Discover Cocoa's artisan chocolate bars, mixed boxes, and seasonal collections. Delivered fresh across Cairo and Alexandria, Egypt.">
     <meta name="keywords" content="
       chocolate, bonbon, artisan chocolate, handcrafted chocolate, luxury chocolate,
