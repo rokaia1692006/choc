@@ -3,7 +3,7 @@ import { Component, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { EMPTY, catchError, map, switchMap, timer } from 'rxjs';
-import { Product, isProductAvailableNow, productAvailabilityMessage, productTypes } from '../../core/models/products';
+import { Product, isProductAvailableNow, mixedBoxPrice, productAvailabilityMessage, productTypes } from '../../core/models/products';
 import { CartItem, CartService } from '../../core/services/cart';
 import { LanguageService } from '../../core/services/language';
 import { CatalogService } from '../../core/services/catalog';
@@ -135,7 +135,14 @@ export class ProductDetail {
 
   get displayPrice(): number {
     const product = this.product();
+    // Mixed boxes: price of what's chosen so far, with empty slots at the cheapest piece (exact once the box is full).
+    if (product?.mixedBox?.pricedBySelection) return mixedBoxPrice(product, this.selections(), true);
     return (product?.price ?? 0) + (this.selectedVariant()?.priceModifier ?? 0);
+  }
+
+  /** Shown as "From …" until the box is full, since the final price depends on what goes in. */
+  get isFromPrice(): boolean {
+    return !!this.product()?.mixedBox?.pricedBySelection && this.remainingPieces > 0;
   }
 
   get availabilityMessage(): string | null {
@@ -169,7 +176,8 @@ export class ProductDetail {
       return {
         ...product,
         name: `${product.name} (${variantsEn})`,
-        nameAr: `${product.nameAr || product.name} (${variantsAr})`
+        nameAr: `${product.nameAr || product.name} (${variantsAr})`,
+        price: mixedBoxPrice(product, selected)
       };
     }
 

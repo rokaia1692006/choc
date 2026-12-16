@@ -66,7 +66,8 @@ export class CatalogService {
       type: bonbon.type,
       priceModifier: 0,
       crossSectionImage: this.resolveMediaUrl(bonbon.imageUrl),
-      available: bonbon.available
+      available: bonbon.available,
+      piecePrice: bonbon.piecePrice ?? null
     })) ?? [];
 
     return {
@@ -102,7 +103,10 @@ export class CatalogService {
       mixedBox: source.box?.mode === 'mixed' ? {
         totalPieces: source.box.totalPieces,
         minPerFlavour: 0,
-        flavours
+        flavours,
+        pricedBySelection: source.box.pricedBySelection ?? false,
+        basePrice: source.box.basePrice ?? 0,
+        roundTo: source.box.roundTo ?? 0
       } : null
     };
   }

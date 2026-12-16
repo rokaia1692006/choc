@@ -69,7 +69,7 @@
         <header class="product-heading">
           <p class="eyebrow">{{ lang.t().productDetails }}</p>
           <h1>{{ displayName }}</h1>
-          <p class="price">{{ displayPrice | currency }}</p>
+          <p class="price">@if (isFromPrice) { {{ lang.isArabic() ? 'من' : 'From' }} }{{ displayPrice | currency }}</p>
           @if (availabilityMessage) {
             <p class="availability-banner" role="status">{{ availabilityMessage }}</p>
           }
@@ -119,6 +119,9 @@
                   <span class="flavour-copy">
                     <span class="flavour-name">{{ lang.isArabic() && selection.variant.labelAr ? selection.variant.labelAr : selection.variant.label }}</span>
                     <span class="availability">{{ selection.variant.type === 'bar' ? (lang.isArabic() ? 'شوكولاتة' : 'Bar') : (lang.isArabic() ? 'بونبون' : 'Bonbon') }}</span>
+                    @if (selection.variant.piecePrice != null) {
+                      <span class="availability">{{ selection.variant.piecePrice | currency }} {{ lang.t().perPiece }}</span>
+                    }
                     @if (!selection.variant.available) {
                       <span class="availability">{{ lang.t().outOfStockText }}</span>
                     }

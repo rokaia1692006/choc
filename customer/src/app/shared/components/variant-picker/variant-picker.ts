@@ -1,6 +1,6 @@
 import { Component, Input, Output, EventEmitter, signal, OnInit, OnDestroy, PLATFORM_ID, inject } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { Product, productTypes } from '../../../core/models/products';
+import { Product, mixedBoxPrice, productTypes } from '../../../core/models/products';
 import { CartService } from '../../../core/services/cart';
 import { LanguageService } from '../../../core/services/language';
 import { CurrencyService } from '../../../core/services/currency';
@@ -55,7 +55,7 @@ currency = inject(CurrencyService);
   }
 
   get finalPrice() {
-    if (this.product.mixedBox) return this.product.price;
+    if (this.product.mixedBox) return mixedBoxPrice(this.product, this.selections(), true);
     const v = this.selected();
     return this.product.price + (v ? v.priceModifier : 0);
   }
@@ -120,6 +120,7 @@ addToCart() {
 
     this.cartService.addToCart({
       ...this.product,
+      price: mixedBoxPrice(this.product, this.selections().filter(s => s.quantity > 0)),
       name: `${baseNameEn} (${variantsEn})`,
       nameAr: `${baseNameAr} (${variantsAr})`,
       baseNameEn: baseNameEn,

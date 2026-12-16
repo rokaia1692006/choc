@@ -10,12 +10,46 @@ export interface productTypes {
   priceModifier: number;
   crossSectionImage?: string;
   available: boolean;
+  /** Mixed boxes priced by selection: what one piece adds to the box price. */
+  piecePrice?: number | null;
 }
 
 export interface MixedBox {
   totalPieces: number;
   minPerFlavour: number;
   flavours: productTypes[];
+  /** When true the price depends on the chosen pieces (see mixedBoxPrice); product.price is the "From" price. */
+  pricedBySelection?: boolean;
+  basePrice?: number;
+  roundTo?: number;
+}
+
+/**
+ * Price of a mixed box from the chosen pieces, the same calculation the server charges (whole piastres, then rounded
+ * up to roundTo). With fillWithCheapest, empty slots count at the cheapest available piece: the lowest the box can cost.
+ */
+export function mixedBoxPrice(
+  product: Product,
+  picks: ReadonlyArray<{ variant: productTypes; quantity: number }>,
+  fillWithCheapest = false
+): number {
+  const box = product.mixedBox;
+  if (!box?.pricedBySelection) return product.price;
+  const cents = (value: number | null | undefined) => Math.round((value ?? 0) * 100);
+  let total = cents(box.basePrice);
+  let chosen = 0;
+  for (const pick of picks) {
+    total += cents(pick.variant.piecePrice) * pick.quantity;
+    chosen += pick.quantity;
+  }
+  const empty = box.totalPieces - chosen;
+  if (fillWithCheapest && empty > 0) {
+    const prices = box.flavours.filter(flavour => flavour.available && flavour.piecePrice != null).map(flavour => cents(flavour.piecePrice));
+    if (prices.length) total += Math.min(...prices) * empty;
+  }
+  const step = cents(box.roundTo);
+  if (step > 0) total = Math.ceil(total / step) * step;
+  return total / 100;
 }
 
 export interface FixedBoxContent {

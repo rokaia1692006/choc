@@ -66,7 +66,7 @@ theme = inject(ThemeService);
       image: this.product.image,
       name: this.displayName,
       description: this.displayDescription,
-      price: this.currency.format(this.product.price),
+      price: (this.product.mixedBox?.pricedBySelection ? (this.lang.isArabic() ? 'من ' : 'From ') : '') + this.currency.format(this.product.price),
       badge: this.displayBadge,
       button: this.isAvailable
         ? (this.product.variants?.length || this.product.mixedBox ? this.lang.t().chooseFlavour : this.lang.t().addToCart)

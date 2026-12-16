@@ -15,7 +15,7 @@
     </div>
     <div class="body">
       <h3 class="name">{{ displayName }}</h3>
-      <p class="price">{{ product.price | currency }}</p>
+      <p class="price">@if (product.mixedBox?.pricedBySelection) { {{ lang.isArabic() ? 'من' : 'From' }} }{{ product.price | currency }}</p>
       <p class="description">{{ displayDescription }}</p>
       @if (availabilityMessage) {
         <p class="availability-badge" role="status">{{ availabilityMessage }}</p>

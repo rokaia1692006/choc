@@ -81,6 +81,8 @@ export interface StorefrontBonbon {
   imageUrl: string;
   type: ProductType;
   available: boolean;
+  /** Mixed boxes priced by selection: what one piece adds to the box price. */
+  piecePrice?: number | null;
 }
 
 export interface StorefrontProduct extends Omit<Product, 'recipe' | 'ingredientCost' | 'productionBatchSize' | 'productionDaysPerBatch' | 'profitPercent' | 'profitMode' | 'roundTo' | 'priceOverride' | 'otherCost' | 'needsReprice' | 'status' | 'stockQuantity' | 'box'> {
@@ -92,5 +94,9 @@ export interface StorefrontProduct extends Omit<Product, 'recipe' | 'ingredientC
   box: (Omit<BoxSpec, 'packagingCost' | 'allowedBonbonIds' | 'fixedContents'> & {
     bonbons: StorefrontBonbon[];
     fixedContents: (BoxContent & { name: LocalizedText; imageUrl: string; type: ProductType })[];
+    /** Mixed box priced by what's chosen: basePrice + Σ pieces × piecePrice, rounded up to roundTo (if > 0). */
+    pricedBySelection?: boolean;
+    basePrice?: number;
+    roundTo?: number;
   }) | null;
 }

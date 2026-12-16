@@ -56,6 +56,8 @@
                 <span class="vp-row-badge">
                   {{ s.quantity / 4 }} {{ s.quantity === 4 ? lang.t().rowSelected : lang.t().rowsSelected }}
                 </span>
+              } @else if (s.variant.piecePrice != null) {
+                <p class="vp-modifier">{{ formatPrice(s.variant.piecePrice) }} {{ lang.t().perPiece }}</p>
               } @else if (s.variant.priceModifier !== 0) {
                 <p class="vp-modifier">
                   +{{ formatPrice(s.variant.priceModifier) }} {{ lang.t().perPiece }}
@@ -142,7 +144,7 @@
     (click)="addToCart()">
     @if (product.mixedBox) {
       @if (isBoxComplete) {
-        {{ lang.t().addBoxToCart }} {{ formatPrice(product.price) }}
+        {{ lang.t().addBoxToCart }} {{ formatPrice(finalPrice) }}
       } @else {
         {{ lang.isArabic() ? 'اختار ' + remaining + ' قطع كمان عشان تكمّل' : 'Select ' + remaining + ' more pieces' }}
       }
