@@ -88,6 +88,7 @@ export class CatalogService {
       badge: source.badge?.en,
       badgeAr: source.badge?.ar,
       inStock: source.inStock,
+      stockLeft: source.stockLeft ?? null,
       availability: source.availability,
       cardCustomization: source.cardCustomization,
       fixedContents: source.box?.mode === 'fixed' ? source.box.fixedContents.map(content => ({

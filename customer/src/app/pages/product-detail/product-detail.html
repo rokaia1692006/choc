@@ -1,7 +1,7 @@
 @if (product(); as product) {
   <main class="product-detail" [class.rtl]="lang.isArabic()">
     <div class="cart-toast" role="status" aria-live="polite" [class.visible]="toastVisible()">
-      {{ lang.isArabic() ? 'تمت الإضافة إلى السلة' : 'Added to cart' }}
+      {{ lang.isArabic() ? 'اتضاف للسلة' : 'Added to cart' }}
     </div>
     @if (cartChoicesOpen()) {
       <div class="cart-choices-overlay" (click)="closeCartChoices()">
@@ -9,7 +9,7 @@
           <header class="cart-choices-header">
             <div>
               <p>{{ lang.isArabic() ? 'في سلتك' : 'YOUR CART' }}</p>
-              <h2>{{ lang.isArabic() ? 'اختيارات هذا المنتج' : 'Your selections' }}</h2>
+              <h2>{{ lang.isArabic() ? 'اختياراتك للمنتج ده' : 'Your selections' }}</h2>
             </div>
             <button type="button" (click)="closeCartChoices()" [attr.aria-label]="lang.isArabic() ? 'إغلاق' : 'Close'">×</button>
           </header>
@@ -22,22 +22,22 @@
                   <p>{{ item.product.price | currency }}</p>
                 </div>
                 <div class="cart-choice-quantity">
-                  <button type="button" (click)="decreaseCartItem(item)" [attr.aria-label]="lang.isArabic() ? 'تقليل الكمية' : 'Decrease quantity'">−</button>
+                  <button type="button" (click)="decreaseCartItem(item)" [attr.aria-label]="lang.isArabic() ? 'قلّل الكمية' : 'Decrease quantity'">−</button>
                   <span>{{ item.quantity }}</span>
-                  <button type="button" (click)="increaseCartItem(item)" [attr.aria-label]="lang.isArabic() ? 'زيادة الكمية' : 'Increase quantity'">+</button>
+                  <button type="button" (click)="increaseCartItem(item)" [disabled]="!canIncrease(item.product)" [attr.aria-label]="lang.isArabic() ? 'زوّد الكمية' : 'Increase quantity'">+</button>
                 </div>
                 <button class="cart-choice-remove" type="button" (click)="removeCartItem(item)">
                   {{ lang.isArabic() ? 'إزالة' : 'Remove' }}
                 </button>
               </article>
             } @empty {
-              <p class="cart-choices-empty">{{ lang.isArabic() ? 'لا توجد اختيارات في السلة' : 'No selections for this product are in your cart.' }}</p>
+              <p class="cart-choices-empty">{{ lang.isArabic() ? 'مفيش اختيارات للمنتج ده في السلة' : 'No selections for this product are in your cart.' }}</p>
             }
           </div>
           <footer class="cart-choices-footer">
             <span>{{ lang.isArabic() ? 'الإجمالي' : 'Subtotal' }}</span>
             <strong>{{ configuredCartTotal | currency }}</strong>
-            <button type="button" (click)="closeCartChoices()">{{ lang.isArabic() ? 'العودة إلى المنتج' : 'Back to product' }}</button>
+            <button type="button" (click)="closeCartChoices()">{{ lang.isArabic() ? 'ارجع للمنتج' : 'Back to product' }}</button>
           </footer>
         </section>
       </div>
@@ -132,14 +132,14 @@
               }
             </div>
             @if (remainingPieces > 0) {
-              <p class="remaining">{{ lang.isArabic() ? 'اختر ' + remainingPieces + ' قطع إضافية' : 'Select ' + remainingPieces + ' more pieces' }}</p>
+              <p class="remaining">{{ lang.isArabic() ? 'اختار ' + remainingPieces + ' قطع كمان' : 'Select ' + remainingPieces + ' more pieces' }}</p>
             }
           </section>
         }
 
         @if (product.fixedContents?.length) {
           <section class="options-section fixed-box-contents">
-            <h2>{{ lang.isArabic() ? 'محتويات العلبة' : 'In this box' }}</h2>
+            <h2>{{ lang.isArabic() ? 'جوه العلبة' : 'In this box' }}</h2>
             <div class="flavour-list">
               @for (content of product.fixedContents; track $index) {
                 <div class="flavour-option fixed-content">
@@ -159,7 +159,7 @@
           <div class="purchase-quantity" aria-label="Product quantity">
             <button type="button" (click)="updateConfiguredQuantity(-1)" [attr.aria-label]="lang.t().remove">−</button>
             <span>{{ configuredCartQuantity }}</span>
-            <button type="button" (click)="updateConfiguredQuantity(1)" [attr.aria-label]="lang.t().addToCart">+</button>
+            <button type="button" (click)="updateConfiguredQuantity(1)" [disabled]="!canAddToCart" [attr.aria-label]="lang.t().addToCart">+</button>
           </div>
         } @else {
           <button class="add-button" type="button" [disabled]="!canAddToCart" (click)="addToCart()">

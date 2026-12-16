@@ -395,7 +395,7 @@ export class SettingsPage implements OnInit, OnDestroy {
     this.api.setWeek(week.weekStart, value).subscribe({
       next: () => {
         this.error.set('');
-        this.message.set(`Capacity for the week of ${this.formatDay(week.weekStart)} set to ${value === 0 ? 'no limit' : value + ' units'}.`);
+        this.message.set(`Capacity for the week of ${this.formatDay(week.weekStart)} set to ${value === 0 ? 'no limit' : value + ' products'}.`);
         this.loadWeeks();
       },
       error: () => this.error.set('Could not save that week\'s capacity.'),

@@ -4,7 +4,7 @@
     <div class="authheader">
       <a routerLink="/" class="authlogo">Cocoa</a>
       <h1 class="authtitle">
-        {{ step() === 'register' ? ('createAccount' | translate) : (lang.isArabic() ? 'تأكيد البريد الإلكتروني' : 'Verify Email') }}
+        {{ step() === 'register' ? ('createAccount' | translate) : (lang.isArabic() ? 'أكّد إيميلك' : 'Verify Email') }}
       </h1>
 
       <div class="steps">
@@ -14,9 +14,6 @@
       </div>
     </div>
 
-    @if (error()) {
-      <app-error [message]="error()"/>
-    }
     @if (success()) {
       <app-error type="success" [message]="success()" />
     }
@@ -28,14 +25,14 @@
           <label>{{ 'fullName' | translate }} <span class="required">*</span></label>
           <input 
             type="text" 
-            [placeholder]="lang.isArabic() ? 'الاسم الكامل الخاص بك' : 'Your full name'" 
+            [placeholder]="lang.isArabic() ? 'اسمك بالكامل' : 'Your full name'" 
             [(ngModel)]="form.name" 
             name="name" 
             required />
         </div>
 
         <div class="formgroup">
-          <label>{{ lang.isArabic() ? 'البريد الإلكتروني' : 'Email Address' }} <span class="required">*</span></label>
+          <label>{{ lang.isArabic() ? 'الإيميل' : 'Email Address' }} <span class="required">*</span></label>
           <input
             type="email"
             [placeholder]="lang.isArabic() ? 'name@example.com' : 'name@example.com'"
@@ -69,7 +66,7 @@
             <label>{{ 'confirmPassword' | translate }} <span class="required">*</span></label>
             <input 
               type="password" 
-              [placeholder]="lang.isArabic() ? 'كرر كلمة المرور' : 'Repeat password'" 
+              [placeholder]="lang.isArabic() ? 'اكتب كلمة السر تاني' : 'Repeat password'" 
               [(ngModel)]="form.confirmPassword" 
               name="confirmPassword" 
               required />
@@ -82,7 +79,7 @@
           <label>{{ 'streetAddress' | translate }} <span class="required">*</span></label>
           <input 
             type="text" 
-            [placeholder]="lang.isArabic() ? 'عنوان الشارع بالتفصيل' : 'Street address'" 
+            [placeholder]="lang.isArabic() ? 'العنوان بالتفصيل' : 'Street address'" 
             [(ngModel)]="form.address" 
             name="address" 
             required />
@@ -92,7 +89,7 @@
           <div class="formgroup">
             <label>{{ 'city' | translate }} <span class="required">*</span></label>
           <select [(ngModel)]="form.city" name="city" required>
-            <option value="" disabled>{{ lang.isArabic() ? 'اختر المدينة' : 'Select city' }}</option>
+            <option value="" disabled>{{ lang.isArabic() ? 'اختار المدينة' : 'Select city' }}</option>
             @for (c of cities(); track c.id) {
               <option [value]="c.name.en">{{ lang.isArabic() ? (c.name.ar || c.name.en) : c.name.en }}</option>
             }
@@ -111,8 +108,11 @@
 
        
         <app-captcha (solved)="onCaptchaSolved($event)" (expired)="onCaptchaExpired()" />
+        @if (error()) {
+          <app-error [message]="error()" />
+        }
         <button type="submit" class="authbtn" [disabled]="loading()">
-          {{ loading() ? (lang.isArabic() ? 'جاري تسجيل البيانات...' : 'Submitting...') : (lang.t()['register']) }}
+          {{ loading() ? (lang.isArabic() ? 'بنسجل بياناتك...' : 'Submitting...') : (lang.t()['register']) }}
         </button>
 
       </form>
@@ -121,16 +121,16 @@
     @if (step() === 'email') {
       <form class="authform" (ngSubmit)="submitEmailVerification()">
         <p class="stepinfo">
-          {{ lang.isArabic() ? 'أدخل الرمز المرسل إلى بريدك الإلكتروني' : 'Enter the verification code sent to' }}
+          {{ lang.isArabic() ? 'اكتب الكود اللي وصلك على إيميلك' : 'Enter the verification code sent to' }}
           <strong>{{ form.email }}</strong>
         </p>
 
         <div class="formgroup">
-          <label for="emailVerificationCode">{{ lang.isArabic() ? 'رمز التحقق' : 'Email Verification Code' }}</label>
+          <label for="emailVerificationCode">{{ lang.isArabic() ? 'كود التأكيد' : 'Email Verification Code' }}</label>
           <input
             id="emailVerificationCode"
             type="text"
-            [placeholder]="lang.isArabic() ? 'رمز التحقق' : 'Verification code'"
+            [placeholder]="lang.isArabic() ? 'كود التأكيد' : 'Verification code'"
             [(ngModel)]="emailVerificationCode"
             name="emailVerificationCode"
             autocomplete="one-time-code"
@@ -138,11 +138,14 @@
         </div>
 
         <app-captcha (solved)="onCaptchaSolved($event)" (expired)="onCaptchaExpired()" />
+        @if (error()) {
+          <app-error [message]="error()" />
+        }
         <button type="button" class="authbtn-ghost" [disabled]="loading() || !captchaToken" (click)="resendEmailVerification()">
-          {{ lang.isArabic() ? 'إعادة إرسال رمز البريد الإلكتروني' : 'Resend Email Code' }}
+          {{ lang.isArabic() ? 'ابعت الكود تاني' : 'Resend Email Code' }}
         </button>
         <button type="submit" class="authbtn" [disabled]="loading()">
-          {{ loading() ? (lang.isArabic() ? 'جاري التأكيد...' : 'Verifying...') : (lang.isArabic() ? 'تأكيد البريد الإلكتروني' : 'Verify Email') }}
+          {{ loading() ? (lang.isArabic() ? 'بنأكد...' : 'Verifying...') : (lang.isArabic() ? 'أكّد إيميلك' : 'Verify Email') }}
         </button>
       </form>
     }

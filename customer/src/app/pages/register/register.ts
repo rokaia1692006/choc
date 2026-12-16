@@ -58,26 +58,26 @@ export class Register {
     this.error.set('');
   if (f.invalid || !this.form.address?.trim() || !this.form.city) {
     f.control.markAllAsTouched();
-    this.error.set(this.lang.isArabic() ? 'يرجى ملء جميع الحقول المطلوبة.' : 'Please fill in all required fields.');
+    this.error.set(this.lang.isArabic() ? 'كمّل كل البيانات المطلوبة.' : 'Please fill in all required fields.');
     return;
   }
     if (this.form.password !== this.form.confirmPassword) {
-      this.error.set(this.lang.isArabic() ? 'كلمات المرور غير متطابقة.' : 'Passwords do not match.');
+      this.error.set(this.lang.isArabic() ? 'كلمتين السر مش زي بعض.' : 'Passwords do not match.');
       return;
     }
 
     if (this.form.password.length < 8) {
-      this.error.set(this.lang.isArabic() ? 'يجب أن تتكون كلمة المرور من ٨ أحرف على الأقل.' : 'Password must be at least 8 characters.');
+      this.error.set(this.lang.isArabic() ? 'كلمة السر لازم تكون ٨ حروف على الأقل.' : 'Password must be at least 8 characters.');
       return;
     }
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.form.email.trim())) {
-      this.error.set(this.lang.isArabic() ? 'يرجى إدخال بريد إلكتروني صحيح.' : 'Please enter a valid email address.');
+      this.error.set(this.lang.isArabic() ? 'اكتب إيميل صح.' : 'Please enter a valid email address.');
       return;
     }
 
     if (!this.captchaToken) {
-      this.error.set(this.lang.isArabic() ? 'يرجى إكمال اختبار التحقق.' : 'Please complete the CAPTCHA.');
+      this.error.set(this.lang.isArabic() ? 'كمّل خطوة التحقق الأول.' : 'Please complete the CAPTCHA.');
       return;
     }
 
@@ -88,7 +88,7 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
     if (!egPhoneRegex.test(cleanPhone)) {
       this.error.set(
         this.lang.isArabic() 
-          ? 'يرجى إدخال رقم هاتف مصري صحيح (مثال: ٠١٠١٢٣٤٥٦٧٨).' 
+          ? 'اكتب رقم موبايل مصري صح (زي ٠١٠١٢٣٤٥٦٧٨).' 
           : 'Please enter a valid Egyptian phone number (e.g., 01012345678).'
       );
       return;
@@ -106,7 +106,7 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
       next: () => {
         this.captchaToken = '';
         this.step.set('email');
-        this.success.set(this.lang.isArabic() ? 'تم وضع رمز التحقق في قائمة الإرسال. تحقق من بريدك الإلكتروني بعد قليل.' : 'Your verification code is queued for delivery. Check your email shortly.');
+        this.success.set(this.lang.isArabic() ? 'الكود في السكة. بص على إيميلك كمان شوية.' : 'Your verification code is queued for delivery. Check your email shortly.');
       },
       error: error => this.error.set(this.verificationError(error, false)),
     });
@@ -116,7 +116,7 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
     this.error.set(null);
     this.success.set(null);
     if (!this.emailVerificationCode.trim()) {
-      this.error.set(this.lang.isArabic() ? 'يرجى إدخال رمز التحقق المرسل إلى بريدك الإلكتروني.' : 'Enter the verification code sent to your email.');
+      this.error.set(this.lang.isArabic() ? 'اكتب الكود اللي وصلك على الإيميل.' : 'Enter the verification code sent to your email.');
       return;
     }
 
@@ -137,10 +137,10 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
         this.router.navigate([redirectUrl || '/']);
       },
       error: error => this.error.set(error.status === 401
-        ? (this.lang.isArabic() ? 'رمز التحقق غير صحيح أو منتهي الصلاحية. اطلب رمزاً جديداً.' : 'That code is invalid or expired. Request a new code and try again.')
+        ? (this.lang.isArabic() ? 'الكود غلط أو انتهى. اطلب كود جديد.' : 'That code is invalid or expired. Request a new code and try again.')
         : error.status === 409
-          ? (this.lang.isArabic() ? 'هذا البريد الإلكتروني أو رقم الهاتف مسجل بالفعل. سجّل الدخول بدلاً من ذلك.' : 'This email or phone number is already registered. Please log in instead.')
-          : (this.lang.isArabic() ? 'تم تأكيد البريد، لكن تعذر إنشاء الحساب. تحقق من البيانات أو حاول مرة أخرى.' : 'Email verification passed, but the account could not be created. Check your details and try again.')),
+          ? (this.lang.isArabic() ? 'الإيميل أو الرقم ده متسجل قبل كده. سجّل دخول أحسن.' : 'This email or phone number is already registered. Please log in instead.')
+          : (this.lang.isArabic() ? 'الإيميل اتأكد، بس الحساب ماتعملش. راجع البيانات وجرّب تاني.' : 'Email verification passed, but the account could not be created. Check your details and try again.')),
     });
   }
 
@@ -148,7 +148,7 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
     this.error.set(null);
     this.success.set(null);
     if (!this.captchaToken) {
-      this.error.set(this.lang.isArabic() ? 'يرجى إكمال اختبار التحقق أولاً.' : 'Complete the CAPTCHA first.');
+      this.error.set(this.lang.isArabic() ? 'كمّل خطوة التحقق الأول.' : 'Complete the CAPTCHA first.');
       return;
     }
 
@@ -162,7 +162,7 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
     ).subscribe({
       next: () => {
         this.captchaToken = '';
-        this.success.set(this.lang.isArabic() ? 'تم وضع رمز تحقق جديد في قائمة الإرسال. تحقق من بريدك بعد قليل.' : 'A new verification code is queued for delivery. Check your email shortly.');
+        this.success.set(this.lang.isArabic() ? 'بعتنالك كود جديد. بص على إيميلك كمان شوية.' : 'A new verification code is queued for delivery. Check your email shortly.');
       },
       error: error => this.error.set(this.verificationError(error, true)),
     });
@@ -172,29 +172,29 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
     const arabic = this.lang.isArabic();
     if (error instanceof HttpErrorResponse && error.status === 409) {
       return arabic
-        ? 'هذا البريد الإلكتروني مسجل بالفعل. سجّل الدخول بدلاً من إنشاء حساب جديد.'
+        ? 'الإيميل ده متسجل قبل كده. سجّل دخول بدل ما تعمل حساب جديد.'
         : 'This email is already registered. Please log in instead of creating another account.';
     }
     if (error instanceof HttpErrorResponse && error.status === 429) {
       const seconds = Number(error.error?.retryAfterSeconds ?? error.headers.get('Retry-After'));
       const wait = Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : 60;
       return arabic
-        ? `تم إرسال رمز مؤخراً. انتظر ${wait} ثانية قبل طلب رمز آخر.`
+        ? `لسه باعتينلك كود. استنى ${wait} ثانية وبعدين اطلب تاني.`
         : `A code was requested recently. Wait ${wait} seconds before requesting another.`;
     }
     if (error instanceof HttpErrorResponse && error.status === 503) {
       return arabic
-        ? 'تعذر على خادم البريد إرسال الرسالة. حاول لاحقاً أو تواصل مع الدعم.'
+        ? 'الإيميل موصلش. جرّب كمان شوية أو كلمنا.'
         : 'The mail server could not send the message. Try again later or contact support.';
     }
     if (error instanceof HttpErrorResponse && error.status === 400) {
       return arabic
-        ? 'انتهت صلاحية التحقق. أكمل اختبار CAPTCHA مرة أخرى.'
+        ? 'خطوة التحقق انتهت. اعملها تاني.'
         : 'The CAPTCHA check expired or failed. Complete it again and retry.';
     }
     return isResend
-      ? (arabic ? 'تعذر إعادة إرسال الرمز. حاول مرة أخرى.' : 'Could not resend the code. Please try again.')
-      : (arabic ? 'تعذر إرسال رسالة التحقق. حاول مرة أخرى.' : 'Could not send the verification email. Please try again.');
+      ? (arabic ? 'مقدرناش نبعت الكود تاني. جرّب كمان مرة.' : 'Could not resend the code. Please try again.')
+      : (arabic ? 'مقدرناش نبعت الكود. جرّب تاني.' : 'Could not send the verification email. Please try again.');
   }
 
   onCaptchaSolved(token: string) {
@@ -204,7 +204,7 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
 
   onCaptchaExpired() {
     this.captchaToken = '';
-    this.error.set(this.lang.isArabic() ? 'انتهت صلاحية التحقق. يرجى إكمال اختبار CAPTCHA مرة أخرى.' : 'The CAPTCHA expired. Please complete it again before registering.');
+    this.error.set(this.lang.isArabic() ? 'خطوة التحقق انتهت. اعملها تاني.' : 'The CAPTCHA expired. Please complete it again before registering.');
   }
 
   get redirectUrl(): '/checkout' | null {

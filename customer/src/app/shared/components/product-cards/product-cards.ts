@@ -42,6 +42,11 @@ theme = inject(ThemeService);
     return isProductAvailableNow(this.product);
   }
 
+  /** Available and the cart doesn't already hold all the stock that's left. */
+  get canAddMore(): boolean {
+    return this.isAvailable && this.cart.remainingStock(this.product) > 0;
+  }
+
   get availabilityMessage(): string | null {
     return productAvailabilityMessage(this.product, this.lang.isArabic());
   }
@@ -65,10 +70,10 @@ theme = inject(ThemeService);
       badge: this.displayBadge,
       button: this.isAvailable
         ? (this.product.variants?.length || this.product.mixedBox ? this.lang.t().chooseFlavour : this.lang.t().addToCart)
-        : (this.lang.isArabic() ? 'غير متاح' : 'Unavailable'),
+        : (this.lang.isArabic() ? 'مش متاح' : 'Unavailable'),
       addLabel: this.lang.t().addToCart,
       removeLabel: this.lang.t().remove,
-      buttonDisabled: !this.isAvailable,
+      buttonDisabled: !this.canAddMore,
       quantity: this.matchingCartQuantity,
       isDark: this.theme.isDark(),
     };
@@ -132,7 +137,7 @@ theme = inject(ThemeService);
   }
 
   onAddClick() {
-    if (!this.isAvailable) return;
+    if (!this.canAddMore) return;
     if (this.product.variants?.length || this.product.mixedBox) {
       this.openProduct();
     } else {

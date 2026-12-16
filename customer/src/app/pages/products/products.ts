@@ -64,7 +64,7 @@ if (selected !== 0) {
         this.loading.set(false);
       },
       error: () => {
-        this.error.set(this.lang.isArabic() ? 'تعذر تحميل المنتجات.' : 'Could not load products.');
+        this.error.set(this.lang.isArabic() ? 'مقدرناش نحمّل المنتجات.' : 'Could not load products.');
         this.loading.set(false);
       }
     });

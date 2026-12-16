@@ -42,7 +42,7 @@ export class Orders implements OnInit {
       next: orders => this.orders.set(
         [...orders].sort((a, b) => new Date(b.placedAt).getTime() - new Date(a.placedAt).getTime())
       ),
-      error: () => this.cancelError.set(this.lang.isArabic() ? 'تعذر تحميل الطلبات.' : 'Could not load orders.'),
+      error: () => this.cancelError.set(this.lang.isArabic() ? 'مقدرناش نحمّل طلباتك.' : 'Could not load orders.'),
     });
   }
 
@@ -58,7 +58,7 @@ export class Orders implements OnInit {
     ).subscribe({
       next: () => this.loadOrders(),
       error: () => this.cancelError.set(
-        this.lang.isArabic() ? 'لم يعد بالإمكان إلغاء هذا الطلب.' : 'This order can no longer be cancelled.'
+        this.lang.isArabic() ? 'الطلب ده مينفعش يتلغي دلوقتي.' : 'This order can no longer be cancelled.'
       ),
     });
   }
@@ -71,7 +71,7 @@ export class Orders implements OnInit {
         if (response.paymentUrl) window.location.href = response.paymentUrl;
         else this.loadOrders();
       },
-      error: () => this.cancelError.set(this.lang.isArabic() ? 'تعذر بدء الدفع. حاول مرة أخرى لاحقاً.' : 'Could not start payment. Please try again later.'),
+      error: () => this.cancelError.set(this.lang.isArabic() ? 'الدفع مبدأش. جرّب تاني كمان شوية.' : 'Could not start payment. Please try again later.'),
     });
   }
 
@@ -91,11 +91,11 @@ export class Orders implements OnInit {
 
   paymentLabel(status: string): string {
     const labels: Record<string, [string, string]> = {
-      unpaid: ['Not paid yet', 'لم يتم الدفع بعد'],
-      pending: ['Awaiting Paymob confirmation', 'بانتظار تأكيد باي موب'],
-      paid: ['Paid', 'تم الدفع'],
-      failed: ['Payment failed', 'فشل الدفع'],
-      refunded: ['Refunded', 'تم رد المبلغ'],
+      unpaid: ['Not paid yet', 'لسه متدفعش'],
+      pending: ['Awaiting Paymob confirmation', 'مستنيين تأكيد الدفع'],
+      paid: ['Paid', 'اتدفع'],
+      failed: ['Payment failed', 'الدفع فشل'],
+      refunded: ['Refunded', 'الفلوس رجعت'],
     };
     const label = labels[status] ?? [status, status];
     return this.lang.isArabic() ? label[1] : label[0];

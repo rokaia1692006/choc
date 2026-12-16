@@ -3,42 +3,41 @@
 
     <div class="authheader">
       <a routerLink="/" class="authlogo">Cocoa</a>
-      <h1 class="authtitle">{{ lang.isArabic() ? 'مرحباً بعودتك' : 'Welcome Back' }}</h1>
-      <p class="authsubtitle">{{ lang.isArabic() ? 'قم بتسجيل الدخول إلى حسابك' : 'Sign in to your account' }}</p>
+      <h1 class="authtitle">{{ lang.isArabic() ? 'أهلاً بيك تاني' : 'Welcome Back' }}</h1>
+      <p class="authsubtitle">{{ lang.isArabic() ? 'سجّل دخول لحسابك' : 'Sign in to your account' }}</p>
     </div>
 
     <form class="authform" (ngSubmit)="submit()">
-      @if (error()) {
-        <app-error [message]="error()" />
-      }
-
       @if (!challengeToken()) {
         <div class="formgroup">
-          <label>{{ lang.isArabic() ? 'البريد الإلكتروني' : 'Email Address' }}</label>
+          <label>{{ lang.isArabic() ? 'الإيميل' : 'Email Address' }}</label>
           <input type="email" placeholder="name@example.com" autocomplete="email"
                 [(ngModel)]="email" name="email" required />
         </div>
 
         <div class="formgroup">
-          <label>{{ lang.isArabic() ? 'كلمة المرور' : 'Password' }}</label>
+          <label>{{ lang.isArabic() ? 'كلمة السر' : 'Password' }}</label>
           <input type="password" autocomplete="current-password"
-                [placeholder]="lang.isArabic() ? 'كلمة المرور الخاصة بك' : 'Your password'"
+                [placeholder]="lang.isArabic() ? 'كلمة السر' : 'Your password'"
                 [(ngModel)]="password" name="password" required />
         </div>
       } @else {
         <p class="authsubtitle">
-          {{ lang.isArabic() ? 'أرسلنا رمز التحقق إلى بريدك الإلكتروني.' : 'We sent a verification code to your email.' }}
+          {{ lang.isArabic() ? 'بعتنالك كود التأكيد على إيميلك.' : 'We sent a verification code to your email.' }}
         </p>
         <div class="formgroup">
-          <label>{{ lang.isArabic() ? 'رمز التحقق' : 'Verification code' }}</label>
+          <label>{{ lang.isArabic() ? 'كود التأكيد' : 'Verification code' }}</label>
           <input type="text" inputmode="numeric" autocomplete="one-time-code"
                 [(ngModel)]="code" name="code" required />
         </div>
       }
 
+      @if (error()) {
+        <app-error [message]="error()" />
+      }
       <button type="submit" class="authbtn" [disabled]="loading()">
         {{ loading()
-            ? (lang.isArabic() ? 'جاري التحقق...' : 'Please wait...')
+            ? (lang.isArabic() ? 'بنتأكد...' : 'Please wait...')
             : (challengeToken()
                 ? (lang.isArabic() ? 'تأكيد' : 'Verify')
                 : (lang.isArabic() ? 'تسجيل الدخول' : 'Sign In')) }}
@@ -52,12 +51,12 @@
     </form>
 
     <p class="authswitch">
-      {{ lang.isArabic() ? 'ليس لديك حساب؟' : "Don't have an account?" }}
-      <a [routerLink]="['/register']" [queryParams]="{ redirectUrl: returnUrl }">{{ lang.isArabic() ? 'إنشاء حساب جديد' : 'Register' }}</a>
+      {{ lang.isArabic() ? 'معندكش حساب؟' : "Don't have an account?" }}
+      <a [routerLink]="['/register']" [queryParams]="{ redirectUrl: returnUrl }">{{ lang.isArabic() ? 'اعمل حساب جديد' : 'Register' }}</a>
     </p>
 
     <p class="authswitch">
-      <a routerLink="/forgetpass">{{ lang.isArabic() ? 'هل نسيت كلمة المرور؟' : 'Forgot Password?' }}</a>
+      <a routerLink="/forgetpass">{{ lang.isArabic() ? 'نسيت كلمة السر؟' : 'Forgot Password?' }}</a>
     </p>
   </div>
 </div>

@@ -2,7 +2,6 @@
 <header class="page-head">
   <div>
     <h1><span class="step-tag">Step 3</span>Boxes</h1>
-    <p class="page-hint">What customers buy. Each box is filled with bonbons and bars from step 2. A “reprice” tag means ingredient costs changed since the price was set.</p>
   </div>
   <div class="page-actions"><a class="btn btn-primary" routerLink="/products/new">+ New box</a></div>
 </header>
@@ -11,7 +10,7 @@
   <p class="empty">No boxes yet. Your bonbons and bars are in <a routerLink="/built-products">Built products</a>. Add a box here to sell them.</p>
 } @else {
   <table class="tbl">
-    <thead><tr><th></th><th>Name</th><th>Type</th><th>Price</th><th>Status</th><th>Availability</th><th></th></tr></thead>
+    <thead><tr><th></th><th>Name</th><th>Type</th><th>Price</th><th>Stock</th><th>Status</th><th>Availability</th><th></th></tr></thead>
     <tbody>
       @for (p of products(); track p.id) {
         <tr>
@@ -19,6 +18,12 @@
           <td>{{ p.name.en }}</td>
           <td>{{ p.type }}</td>
           <td>{{ p.price | currency: 'EGP' }}</td>
+          <td>
+            @if (p.stockQuantity == null) { <span title="Made to order: not tracked">∞</span> }
+            @else if (p.stockQuantity === 0) { <span class="badge b-cancelled">Sold out</span> }
+            @else if (p.stockQuantity <= 5) { <span class="badge b-pending">{{ p.stockQuantity }} left</span> }
+            @else { {{ p.stockQuantity }} }
+          </td>
           <td><span class="badge b-{{ p.status }}">{{ p.status }}</span>@if (p.needsReprice) { <span class="badge b-pending">reprice</span> }</td>
           <td>
             @if (p.availability.from || p.availability.until) {

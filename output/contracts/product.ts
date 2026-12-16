@@ -85,6 +85,8 @@ export interface StorefrontBonbon {
 
 export interface StorefrontProduct extends Omit<Product, 'recipe' | 'ingredientCost' | 'productionBatchSize' | 'productionDaysPerBatch' | 'profitPercent' | 'profitMode' | 'roundTo' | 'priceOverride' | 'otherCost' | 'needsReprice' | 'status' | 'stockQuantity' | 'box'> {
   inStock: boolean;
+  /** Boxes/bars left to sell; null or missing = not tracked (made to order). */
+  stockLeft?: number | null;
   ingredientNames: LocalizedText[];
   cardCustomization: CardCustomization | null;
   box: (Omit<BoxSpec, 'packagingCost' | 'allowedBonbonIds' | 'fixedContents'> & {

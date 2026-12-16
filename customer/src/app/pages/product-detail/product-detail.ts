@@ -89,6 +89,11 @@ export class ProductDetail {
     this.cart.updateQuantity(item.cartItemId, item.quantity - 1);
   }
 
+  /** False once the cart holds all the stock left for this product. */
+  canIncrease(product: Product): boolean {
+    return this.cart.remainingStock(product) > 0;
+  }
+
   increaseCartItem(item: CartItem): void {
     this.cart.addToCart(item.product);
   }
@@ -146,6 +151,7 @@ export class ProductDetail {
   get canAddToCart(): boolean {
     const product = this.product();
     if (!product || !isProductAvailableNow(product)) return false;
+    if (this.cart.remainingStock(product) <= 0) return false;
     if (product.mixedBox) return this.remainingPieces === 0;
     if (product.variants?.length) return this.selectedVariant() !== null;
     return true;
@@ -221,8 +227,7 @@ export class ProductDetail {
           .filter(item => item.quantity > 0)
           .map(item => ({ bonbonId: Number(item.variant.id), pieces: item.quantity }))
       : [];
-    this.cart.addToCart(product, selection);
-    this.showAddedToast();
+    if (this.cart.addToCart(product, selection)) this.showAddedToast();
   }
 
   updateConfiguredQuantity(amount: number): void {
@@ -237,9 +242,8 @@ export class ProductDetail {
               .filter(item => item.quantity > 0)
               .map(item => ({ bonbonId: Number(item.variant.id), pieces: item.quantity }))
           : [];
-        this.cart.addToCart(product, selection);
+        if (this.cart.addToCart(product, selection)) this.showAddedToast();
       }
-      this.showAddedToast();
     } else {
       this.cart.updateQuantity(cartItemId, quantity);
     }

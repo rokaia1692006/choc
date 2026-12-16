@@ -23,13 +23,13 @@
       <div class="card-actions">
         @if (matchingCartQuantity === 0) {
           <button class="addbtn" [disabled]="!isAvailable" (click)="$event.stopPropagation(); onAddClick()">
-            {{ isAvailable ? ((product.variants?.length || product.mixedBox) ? ('chooseFlavour' | translate) : ('addToCart' | translate)) : (lang.isArabic() ? 'غير متاح' : 'Unavailable') }}
+            {{ isAvailable ? ((product.variants?.length || product.mixedBox) ? ('chooseFlavour' | translate) : ('addToCart' | translate)) : (lang.isArabic() ? 'مش متاح' : 'Unavailable') }}
           </button>
         } @else {
           <div class="qty-controls">
             <button class="qty-btn" (click)="$event.stopPropagation(); remove()">-</button>
             <span class="qty">{{ matchingCartQuantity }}</span>
-            <button class="qty-btn" [disabled]="!isAvailable" (click)="$event.stopPropagation(); onAddClick()">+</button>
+            <button class="qty-btn" [disabled]="!canAddMore" (click)="$event.stopPropagation(); onAddClick()">+</button>
           </div>
         }
       </div>

@@ -58,7 +58,7 @@ export class Profile {
     if (!this.form.name || !this.form.phone || !this.form.address || !this.form.city) {
       this.error.set(
         this.lang.isArabic() 
-          ? 'يرجى ملء جميع الحقول المطلوبة.' 
+          ? 'كمّل كل البيانات المطلوبة.' 
           : 'Please fill in all required fields.'
       );
       return;
@@ -69,7 +69,7 @@ export class Profile {
     if (!egPhoneRegex.test(cleanPhone)) {
       this.error.set(
         this.lang.isArabic()
-          ? 'يرجى إدخال رقم هاتف مصري صحيح (مثال: ٠١٠١٢٣٤٥٦٧٨).'
+          ? 'اكتب رقم موبايل مصري صح (زي ٠١٠١٢٣٤٥٦٧٨).'
           : 'Please enter a valid Egyptian phone number (e.g., 01012345678).'
       );
       return;
@@ -89,7 +89,7 @@ export class Profile {
         this.saved.set(true);
         setTimeout(() => this.saved.set(false), 2000);
       },
-      error: () => this.error.set(this.lang.isArabic() ? 'تعذر حفظ التغييرات.' : 'Could not save your changes.')
+      error: () => this.error.set(this.lang.isArabic() ? 'مقدرناش نحفظ التغييرات.' : 'Could not save your changes.')
     });
   }
 

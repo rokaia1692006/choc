@@ -9,7 +9,7 @@ import { CurrencyService } from '../../core/services/currency';
 import { LanguageService } from '../../core/services/language';
 import { LanguagesPipe } from '../../shared/pipes/languages-pipe';
 import { CurrencyPipe } from '../../shared/pipes/currency-pipe';
-import { finalize, switchMap } from 'rxjs';
+import { Subscription, finalize, switchMap } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { PaymentMethod, CartLineRequest } from '../../core/models/order';
 import { Error } from 'src/app/shared/components/error/error';
@@ -77,8 +77,11 @@ export class Checkout implements AfterViewInit {
   constructor() {
     this.restorePendingCheckout();
     this.refreshAvailability();
-    const timer = setInterval(() => this.refreshAvailability(), 10_000);
-    this.destroyRef.onDestroy(() => clearInterval(timer));
+    // Quietly re-check capacity in the background (once a minute, only while the tab is visible) so the calendar stays usable.
+    const timer = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') this.refreshAvailability(true);
+    }, 60_000);
+    this.destroyRef.onDestroy(() => { clearInterval(timer); this.availabilityRequest?.unsubscribe(); });
     this.order.getPaymentMethods().subscribe({
       next: methods => this.cardAvailable.set(methods.card),
       error: () => this.cardAvailable.set(false),
@@ -92,13 +95,13 @@ export class Checkout implements AfterViewInit {
           void this.detectCityFromLocation(new L.LatLng(this.latitude()!, this.longitude()!));
         }
       },
-      error: () => this.error.set(this.lang.isArabic() ? 'تعذر تحميل مدن التوصيل.' : 'Could not load delivery cities.')
+      error: () => this.error.set(this.lang.isArabic() ? 'مقدرناش نحمّل مدن التوصيل.' : 'Could not load delivery cities.')
     });
   }
 
   @HostListener('window:focus')
   refreshWhenVisible() {
-    this.refreshAvailability();
+    this.refreshAvailability(true);
   }
 
   get subtotal() { return this.cart.cartTotal(); }
@@ -176,15 +179,20 @@ export class Checkout implements AfterViewInit {
     this.error.set('');
   }
 
-  refreshAvailability() {
+  /** Only the latest availability request may update the calendar (an older, slower reply is dropped). */
+  private availabilityRequest?: Subscription;
+
+  /** @param background true for the periodic/focus re-check: no loading state (the calendar stays on screen) and no error banner. */
+  refreshAvailability(background = false) {
     const lines: CartLineRequest[] = this.cart.cartItems().map(item => ({
       productId: item.product.id,
       quantity: item.quantity,
       selection: item.selection ?? [],
     }));
     if (!lines.length) return;
-    this.availabilityLoading.set(true);
-    this.order.getAvailability({
+    if (!background) this.availabilityLoading.set(true);
+    this.availabilityRequest?.unsubscribe();
+    this.availabilityRequest = this.order.getAvailability({
       lines,
       city: this.form.city || null,
       latitude: this.latitude(),
@@ -207,11 +215,14 @@ export class Checkout implements AfterViewInit {
         }
         if (this.form.deliveryDate && !this.isDateSelectable(this.form.deliveryDate)) {
           this.form.deliveryDate = '';
+          this.error.set(this.lang.isArabic()
+            ? 'اليوم اللي اخترته اتحجز خلاص. اختار يوم تاني.'
+            : 'The date you picked just became unavailable. Please choose another date.');
         }
       },
       error: () => {
         this.availabilityLoading.set(false);
-        this.error.set(this.lang.isArabic() ? 'تعذر تحميل مواعيد التوصيل.' : 'Could not load delivery availability.');
+        if (!background) this.error.set(this.lang.isArabic() ? 'مقدرناش نحمّل مواعيد التوصيل.' : 'Could not load delivery availability.');
       },
     });
   }
@@ -231,28 +242,28 @@ export class Checkout implements AfterViewInit {
 
     if (!this.minDate()) {
       this.error.set(this.lang.isArabic()
-        ? 'جاري تحميل مواعيد التوصيل. حاول مرة أخرى بعد قليل.'
+        ? 'المواعيد لسه بتحمّل. جرّب كمان شوية.'
         : 'Delivery availability is still loading. Please try again shortly.');
       return;
     }
 
     if (this.form.deliveryDate < this.minDate()) {
       this.error.set(this.lang.isArabic()
-        ? `يرجى اختيار ${this.minDate()} أو تاريخاً لاحقاً.`
+        ? `اختار يوم ${this.minDate()} أو بعده.`
         : `Please choose ${this.minDate()} or a later date.`);
       return;
     }
 
     if (this.maxDate() && this.form.deliveryDate > this.maxDate()) {
       this.error.set(this.lang.isArabic()
-        ? `يرجى اختيار ${this.maxDate()} أو تاريخاً سابقاً.`
+        ? `اختار يوم ${this.maxDate()} أو قبله.`
         : `Please choose ${this.maxDate()} or an earlier date.`);
       return;
     }
 
     if (this.isDateBlocked(this.form.deliveryDate)) {
       this.error.set(this.lang.isArabic()
-        ? 'هذا التاريخ غير متاح للتوصيل. يرجى اختيار تاريخ آخر.'
+        ? 'مفيش توصيل اليوم ده. اختار يوم تاني.'
         : 'This date is unavailable. Please choose another date.');
       return;
     }
@@ -263,12 +274,12 @@ export class Checkout implements AfterViewInit {
     this.success.set('');
 
     if (!this.form.name || !this.form.phone || !this.form.address || !this.form.city) {
-      this.error.set(this.lang.isArabic() ? 'يرجى ملء جميع الحقول المطلوبة واختيار موقع التوصيل من الخريطة.' : 'Please complete all required fields and select your delivery location on the map.');
+      this.error.set(this.lang.isArabic() ? 'كمّل كل البيانات المطلوبة وحدد مكان التوصيل على الخريطة.' : 'Please complete all required fields and select your delivery location on the map.');
       return;
     }
 
     if (this.latitude() === null || this.longitude() === null) {
-      this.error.set(this.lang.isArabic() ? 'يرجى اختيار موقع التوصيل من الخريطة.' : 'Please select your delivery location on the map.');
+      this.error.set(this.lang.isArabic() ? 'حدد مكان التوصيل على الخريطة.' : 'Please select your delivery location on the map.');
       return;
     }
 
@@ -278,19 +289,19 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
     if (!egPhoneRegex.test(cleanPhone)) {
       this.error.set(
         this.lang.isArabic()
-          ? 'يرجى إدخال رقم هاتف مصري صحيح (مثال: ٠١٠١٢٣٤٥٦٧٨).'
+          ? 'اكتب رقم موبايل مصري صح (زي ٠١٠١٢٣٤٥٦٧٨).'
           : 'Please enter a valid Egyptian phone number (e.g., 01012345678).'
       );
       return;
     }
 
     if (this.availabilityLoading()) {
-      this.error.set(this.lang.isArabic() ? 'جاري التحقق من مواعيد التوصيل...' : 'Checking delivery availability...');
+      this.error.set(this.lang.isArabic() ? 'بنشوف مواعيد التوصيل...' : 'Checking delivery availability...');
       return;
     }
 
     if (!this.form.deliveryDate || !this.minDate() || !this.isDateSelectable(this.form.deliveryDate)) {
-      this.error.set(this.lang.isArabic() ? 'يرجى اختيار تاريخ توصيل متاح.' : 'Please select a valid delivery date.');
+      this.error.set(this.lang.isArabic() ? 'اختار يوم توصيل متاح.' : 'Please select a valid delivery date.');
       return;
     }
 
@@ -300,26 +311,26 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
       const email = this.form.email.trim();
       if (this.wantsAccount()) {
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-          this.error.set(this.lang.isArabic() ? 'يرجى إدخال بريد إلكتروني صحيح.' : 'Please enter a valid email address.');
+          this.error.set(this.lang.isArabic() ? 'اكتب إيميل صح.' : 'Please enter a valid email address.');
           return;
         }
         if (this.form.password.length < 8) {
-          this.error.set(this.lang.isArabic() ? 'يجب أن تتكون كلمة المرور من ٨ أحرف على الأقل.' : 'Password must be at least 8 characters.');
+          this.error.set(this.lang.isArabic() ? 'كلمة السر لازم تكون ٨ حروف على الأقل.' : 'Password must be at least 8 characters.');
           return;
         }
         if (this.form.password !== this.form.confirmPassword) {
-          this.error.set(this.lang.isArabic() ? 'كلمات المرور غير متطابقة.' : 'Passwords do not match.');
+          this.error.set(this.lang.isArabic() ? 'كلمتين السر مش زي بعض.' : 'Passwords do not match.');
           return;
         }
         if (this.accountStep() !== 'code' || !this.accountCode.trim()) {
           this.error.set(this.lang.isArabic()
-            ? 'يرجى تأكيد بريدك الإلكتروني لإنشاء الحساب قبل إتمام الطلب.'
+            ? 'أكّد إيميلك الأول عشان نعمل الحساب ونكمّل الطلب.'
             : 'Please verify your email above to finish creating your account before placing the order.');
           return;
         }
       } else if (this.accountStep() !== 'code' || !this.accountCode.trim()) {
         this.error.set(this.lang.isArabic()
-          ? 'يرجى تأكيد بريدك الإلكتروني قبل إتمام الطلب.'
+          ? 'أكّد إيميلك الأول قبل ما تكمّل الطلب.'
           : 'Please verify your email above before placing the order.');
         return;
       }
@@ -386,23 +397,23 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
     },
     error: response => {
       if (isGuest && !creatingAccount && response.status === 401) {
-        this.error.set(this.lang.isArabic() ? 'رمز التحقق غير صحيح أو منتهي الصلاحية. اطلب رمزاً جديداً.' : 'That code is invalid or expired. Request a new code and try again.');
+        this.error.set(this.lang.isArabic() ? 'الكود غلط أو انتهى. اطلب كود جديد.' : 'That code is invalid or expired. Request a new code and try again.');
         return;
       }
       if (creatingAccount && (response.status === 401 || response.status === 409)) {
         this.error.set(response.status === 409
-          ? (this.lang.isArabic() ? 'هذا البريد الإلكتروني أو رقم الهاتف مسجل بالفعل. سجّل الدخول بدلاً من إنشاء حساب جديد.' : 'This email or phone number is already registered. Please log in instead of creating another account.')
-          : (this.lang.isArabic() ? 'رمز التحقق غير صحيح أو منتهي الصلاحية. اطلب رمزاً جديداً.' : 'That code is invalid or expired. Request a new code and try again.'));
+          ? (this.lang.isArabic() ? 'الإيميل أو الرقم ده متسجل قبل كده. سجّل دخول بدل ما تعمل حساب جديد.' : 'This email or phone number is already registered. Please log in instead of creating another account.')
+          : (this.lang.isArabic() ? 'الكود غلط أو انتهى. اطلب كود جديد.' : 'That code is invalid or expired. Request a new code and try again.'));
         return;
       }
       this.retryOrderId.set(response.error?.code === 'payment_initialization_failed' ? response.error?.orderId ?? null : null);
       this.error.set(response.status === 503
         ? (this.lang.isArabic()
-          ? 'تم حفظ الطلب لكن تعذر بدء الدفع بالبطاقة. أعد المحاولة من طلباتي.'
+          ? 'طلبك اتسجل، بس الدفع بالكارت مبدأش. جرّب تاني من "طلباتي".'
           : 'Your order was saved, but card payment could not start. Retry from My Orders.')
         : response.status === 409
-          ? (response.error?.message ?? (this.lang.isArabic() ? 'لم يعد هذا الموعد متاحاً. حدّث المواعيد وحاول مجدداً.' : 'That delivery slot is no longer available. Refresh availability and retry.'))
-          : (this.lang.isArabic() ? 'تعذر إنشاء الطلب. حاول مجدداً.' : 'Could not place the order. Please try again.'));
+          ? (response.error?.message ?? (this.lang.isArabic() ? 'الميعاد ده اتحجز خلاص. اختار ميعاد تاني.' : 'That delivery slot is no longer available. Refresh availability and retry.'))
+          : (this.lang.isArabic() ? 'مقدرناش نسجل الطلب. جرّب تاني.' : 'Could not place the order. Please try again.'));
     }
   });
 }
@@ -418,19 +429,19 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
     this.error.set('');
     const email = this.form.email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      this.error.set(this.lang.isArabic() ? 'يرجى إدخال بريد إلكتروني صحيح.' : 'Please enter a valid email address.');
+      this.error.set(this.lang.isArabic() ? 'اكتب إيميل صح.' : 'Please enter a valid email address.');
       return;
     }
     if (this.wantsAccount() && this.form.password.length < 8) {
-      this.error.set(this.lang.isArabic() ? 'يجب أن تتكون كلمة المرور من ٨ أحرف على الأقل.' : 'Password must be at least 8 characters.');
+      this.error.set(this.lang.isArabic() ? 'كلمة السر لازم تكون ٨ حروف على الأقل.' : 'Password must be at least 8 characters.');
       return;
     }
     if (this.wantsAccount() && this.form.password !== this.form.confirmPassword) {
-      this.error.set(this.lang.isArabic() ? 'كلمات المرور غير متطابقة.' : 'Passwords do not match.');
+      this.error.set(this.lang.isArabic() ? 'كلمتين السر مش زي بعض.' : 'Passwords do not match.');
       return;
     }
     if (!this.accountCaptchaToken) {
-      this.error.set(this.lang.isArabic() ? 'يرجى إكمال اختبار التحقق.' : 'Please complete the CAPTCHA.');
+      this.error.set(this.lang.isArabic() ? 'كمّل خطوة التحقق الأول.' : 'Please complete the CAPTCHA.');
       return;
     }
 
@@ -444,7 +455,7 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
     ).subscribe({
       next: () => {
         this.accountStep.set('code');
-        this.success.set(this.lang.isArabic() ? 'تم إرسال رمز التحقق إلى بريدك الإلكتروني.' : 'A verification code was sent to your email.');
+        this.success.set(this.lang.isArabic() ? 'بعتنالك كود التأكيد على إيميلك.' : 'A verification code was sent to your email.');
       },
       error: error => this.error.set(this.accountVerificationError(error)),
     });
@@ -463,34 +474,34 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
 
   onAccountCaptchaExpired(): void {
     this.accountCaptchaToken = '';
-    this.error.set(this.lang.isArabic() ? 'انتهت صلاحية التحقق. يرجى إكمال اختبار CAPTCHA مرة أخرى.' : 'The CAPTCHA expired. Please complete it again.');
+    this.error.set(this.lang.isArabic() ? 'خطوة التحقق انتهت. اعملها تاني.' : 'The CAPTCHA expired. Please complete it again.');
   }
 
   private accountVerificationError(error: unknown): string {
     const arabic = this.lang.isArabic();
     if (error instanceof HttpErrorResponse && error.status === 409) {
       return arabic
-        ? 'هذا البريد الإلكتروني مسجل بالفعل. سجّل الدخول بدلاً من إنشاء حساب جديد.'
+        ? 'الإيميل ده متسجل قبل كده. سجّل دخول بدل ما تعمل حساب جديد.'
         : 'This email is already registered. Please log in instead of creating another account.';
     }
     if (error instanceof HttpErrorResponse && error.status === 429) {
       const seconds = Number(error.error?.retryAfterSeconds ?? error.headers.get('Retry-After'));
       const wait = Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : 60;
       return arabic
-        ? `تم إرسال رمز مؤخراً. انتظر ${wait} ثانية قبل طلب رمز آخر.`
+        ? `لسه باعتينلك كود. استنى ${wait} ثانية وبعدين اطلب تاني.`
         : `A code was requested recently. Wait ${wait} seconds before requesting another.`;
     }
     if (error instanceof HttpErrorResponse && error.status === 503) {
       return arabic
-        ? 'تعذر على خادم البريد إرسال الرسالة. حاول لاحقاً أو تواصل مع الدعم.'
+        ? 'الإيميل موصلش. جرّب كمان شوية أو كلمنا.'
         : 'The mail server could not send the message. Try again later or contact support.';
     }
     if (error instanceof HttpErrorResponse && error.status === 400) {
       return arabic
-        ? 'انتهت صلاحية التحقق. أكمل اختبار CAPTCHA مرة أخرى.'
+        ? 'خطوة التحقق انتهت. اعملها تاني.'
         : 'The CAPTCHA check expired or failed. Complete it again and retry.';
     }
-    return arabic ? 'تعذر إرسال رسالة التحقق. حاول مرة أخرى.' : 'Could not send the verification email. Please try again.';
+    return arabic ? 'مقدرناش نبعت الكود. جرّب تاني.' : 'Could not send the verification email. Please try again.';
   }
 // Called when the user deliberately navigates to /login or /register mid-checkout (e.g. an existing
   // customer who'd rather sign in than use the inline guest flow), so their entered details survive the trip.
@@ -532,7 +543,7 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
 
   useMyLocation(): void {
     if (!navigator.geolocation) {
-      this.error.set(this.lang.isArabic() ? 'الموقع الجغرافي غير مدعوم في هذا المتصفح.' : 'Location is not supported by this browser.');
+      this.error.set(this.lang.isArabic() ? 'المتصفح ده مش بيدعم تحديد المكان.' : 'Location is not supported by this browser.');
       return;
     }
     navigator.geolocation.getCurrentPosition(
@@ -540,7 +551,7 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
         this.setDeliveryLocation(position.coords.latitude, position.coords.longitude);
         void this.initializeDeliveryMap();
       },
-      () => this.error.set(this.lang.isArabic() ? 'تعذر تحديد موقعك. أدخل العنوان يدوياً.' : 'Could not determine your location. Enter the address manually.')
+      () => this.error.set(this.lang.isArabic() ? 'مقدرناش نحدد مكانك. اكتب العنوان بنفسك.' : 'Could not determine your location. Enter the address manually.')
     );
   }
   ngAfterViewInit(): void {
@@ -596,7 +607,7 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
     } catch {
       this.mapUnavailable.set(true);
       this.error.set(this.lang.isArabic()
-        ? 'تعذر تحميل الخريطة. يرجى المحاولة مرة أخرى.'
+        ? 'الخريطة محمّلتش. جرّب تاني.'
         : 'Could not load the map. Please try again.');
     } finally {
       this.mapLoading.set(false);
@@ -621,7 +632,7 @@ const egPhoneRegex = /^(?:\+?20|0)?1[0125]\d{8}$/;
       }
 
       this.error.set(this.lang.isArabic()
-        ? 'المنطقة خارج مدن التوصيل المتاحة. يرجى اختيار موقع داخل مدينة مدعومة.'
+        ? 'إحنا مش بنوصّل للمكان ده. اختار مكان جوه مدينة من مدن التوصيل.'
         : 'This location is outside our available delivery cities. Please select a supported city.');
       return;
     }

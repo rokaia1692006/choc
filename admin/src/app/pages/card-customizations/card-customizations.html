@@ -1,6 +1,6 @@
 <main class="customizer">
   <header class="page-head">
-    <div><h1>Card designs</h1><p class="page-hint">Custom looks for product cards in the shop. Mark a design “available” and staff can pick it when editing a box.</p></div>
+    <div><h1>Card designs</h1></div>
     <button class="btn btn-primary" type="button" (click)="reset()">+ New design</button>
   </header>
 
@@ -31,7 +31,6 @@
           <textarea class="code" spellcheck="false" maxlength="10000" [(ngModel)]="css" aria-label="Customization CSS"></textarea>
         </label>
       </div>
-      <p class="hint">Scripts, nested frames, forms, and navigation are blocked. Only the provided product image can load. The preview runs in a sandbox.</p>
       <div class="actions">
         <button class="btn btn-primary" type="button" [disabled]="saving()" (click)="save()">{{ saving() ? 'Saving…' : 'Save design' }}</button>
         @if (selectedId() !== null) { <button class="btn btn-danger" type="button" (click)="remove()">Delete</button> }
@@ -40,7 +39,7 @@
 
     <section class="preview" aria-label="Sandboxed card preview">
       <h2>Preview</h2>
-      <p class="hint">Full product card preview</p>
+      <p class="hint">Preview</p>
       <div class="sample-card">
         <iframe title="Isolated card customization preview" sandbox="allow-scripts" referrerpolicy="no-referrer" [srcdoc]="previewDocument()"></iframe>
       </div>

@@ -42,6 +42,7 @@ displayCategory(product: Product): string {
   return this.lang.isArabic() ? cat.nameAr : cat.name;
 }
 increment(item: any) {
+  if (this.cartService.remainingStock(item.product) <= 0) return;
   if (item.product.mixedBox) {
     this.pendingBoxRepeat = item;
   } else if (item.product.variants?.length) {

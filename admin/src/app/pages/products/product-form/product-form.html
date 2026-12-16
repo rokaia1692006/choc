@@ -3,12 +3,11 @@
   <div>
     <a class="back-link" routerLink="/products">← Boxes</a>
     <h1>{{ id ? 'Edit box' : 'New box' }}</h1>
-    <p class="page-hint">Work down the sections. Keep the status on Draft until it’s ready; customers only see Active boxes.</p>
+    <p class="page-hint">Customers only see <b>Active</b> boxes.</p>
   </div>
 </header>
 <form [formGroup]="form" (ngSubmit)="save()">
   <fieldset class="card"><legend>What is this product?</legend>
-    <p class="hint">Bonbons and bars are components. Create a box here to sell them to customers.</p>
     <label class="f">Type
       <select class="input" formControlName="type">
         @if (id) { <option value="bonbon">Bonbon build (box component)</option> }
@@ -49,11 +48,11 @@
         @for (design of cardCustomizations(); track design.id) { <option [ngValue]="design.id">{{ design.name }}</option> }
       </select>
     </label>
-    @if (cardCustomizations().length === 0) { <p class="hint">No active card designs. An administrator can create one in Product card designs.</p> }
+    @if (cardCustomizations().length === 0) { <p class="hint">No active card designs.</p>
+}
   </fieldset>
 
   <fieldset class="card"><legend>Photos ({{ images().length }} / {{ MAX_IMAGES }})</legend>
-  <p class="hint">Add a main image for the customer shop and box selection lists. It is separate from the optional product gallery; the first image is shown in listings.</p>
   <div class="acts">
     @for (u of images(); track u; let i = $index) {
       <span>
@@ -80,7 +79,7 @@
           }
         </select>
       </label>
-      @if (recipe.length) { <p class="hint">This bar already has a saved recipe. Keep it or choose another built bar.</p> }
+      @if (recipe.length) {}
       <label class="f">Packaging and labour cost per bar<input class="input" type="number" min="0" step="0.01" formControlName="otherCost"></label>
     </fieldset>
   } @else if (form.value.type === 'box') {
@@ -142,13 +141,16 @@
     <label class="f">Goes on sale (optional)<input class="input" type="datetime-local" formControlName="availableFrom"></label>
     <label class="f">Stops being sold (optional)<input class="input" type="datetime-local" formControlName="availableUntil"></label>
     @if (form.errors?.['availabilityRange']) { <p class="err">The end must be after the start.</p> }
+    <label class="f">Stock: how many can be sold
+      <input class="input" type="number" min="0" step="1" formControlName="stockQuantity" placeholder="Unlimited">
+    </label>
+    <p class="page-hint">Empty = unlimited. 0 = sold out.</p>
   </fieldset>
 
   <fieldset class="card"><legend>Product details</legend>
     <label class="f">SKU<input class="input" maxlength="40" formControlName="sku"></label>
     <label class="f">Weight (grams)<input class="input" type="number" min="0" formControlName="weightGrams"></label>
     <label class="f">Shelf life (days)<input class="input" type="number" min="0" formControlName="shelfLifeDays"></label>
-    <label class="f">Stock (leave empty if made to order)<input class="input" type="number" min="0" formControlName="stockQuantity"></label>
     <label class="f">Units per production batch<input class="input" type="number" min="1" max="100000" formControlName="productionBatchSize"></label>
     <label class="f">Working days per batch<input class="input" type="number" min="1" max="365" formControlName="productionDaysPerBatch"></label>
     <label class="f">Sort order<input class="input" type="number" formControlName="sortOrder"></label>

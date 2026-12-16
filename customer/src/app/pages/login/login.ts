@@ -32,11 +32,11 @@ export class Login {
     if (!this.challengeToken()) {
      
       if (!cleanEmail || !this.password) {
-        this.error.set(this.lang.isArabic() ? 'يرجى ملء جميع الحقول المطلوبة.' : 'Please fill in all fields.');
+        this.error.set(this.lang.isArabic() ? 'كمّل كل البيانات المطلوبة.' : 'Please fill in all fields.');
         return;
       }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-        this.error.set(this.lang.isArabic() ? 'يرجى إدخال بريد إلكتروني صحيح.' : 'Please enter a valid email address.');
+        this.error.set(this.lang.isArabic() ? 'اكتب إيميل صح.' : 'Please enter a valid email address.');
         return;
       }
 
@@ -49,14 +49,14 @@ export class Login {
         error: () => {
           this.loading.set(false);
           this.error.set(this.lang.isArabic()
-            ? 'تعذر تسجيل الدخول. تحقق من بياناتك وحاول مجدداً.'
+            ? 'مقدرناش ندخّلك. راجع بياناتك وجرّب تاني.'
             : 'Could not sign in. Check your details and try again.');
         }
       });
     } else {
       
       if (!this.code.trim()) {
-        this.error.set(this.lang.isArabic() ? 'يرجى إدخال رمز التحقق.' : 'Please enter the verification code.');
+        this.error.set(this.lang.isArabic() ? 'اكتب كود التأكيد.' : 'Please enter the verification code.');
         return;
       }
 
@@ -65,7 +65,7 @@ export class Login {
         next: () => this.returnAfterLogin(),
         error: () => {
           this.loading.set(false);
-          this.error.set(this.lang.isArabic() ? 'الرمز غير صحيح أو منتهي الصلاحية.' : 'Invalid or expired code.');
+          this.error.set(this.lang.isArabic() ? 'الكود غلط أو انتهى.' : 'Invalid or expired code.');
         }
       });
     }

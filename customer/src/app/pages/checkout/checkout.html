@@ -8,12 +8,6 @@
 
     <div class="checkoutform-wrap">
       
-      @if (error()) {
-        <app-error [message]="error()" />
-        @if (retryOrderId()) {
-          <a class="haveaccount" routerLink="/orders">{{ lang.isArabic() ? 'عرض الطلب وإعادة محاولة الدفع' : 'View order and retry payment' }}</a>
-        }
-      }
       @if (success()) {
        <app-error type="success" [message]="success()" />
       }
@@ -22,11 +16,11 @@
 
           @if (!auth.isLoggedIn()) {
             <div class="formsection">
-              <h3 class="sectiontitle">{{ lang.isArabic() ? 'بيانات التواصل' : 'Contact details' }}</h3>
+              <h3 class="sectiontitle">{{ lang.isArabic() ? 'بياناتك' : 'Contact details' }}</h3>
               <div class="formrow">
                 <div class="formgroup">
                   <label>{{ 'fullName' | translate }} <span class="req">*</span></label>
-                  <input type="text" autocomplete="name" name="customerName" [placeholder]="lang.isArabic() ? 'الاسم الكامل' : 'Your full name'" [(ngModel)]="form.name" />
+                  <input type="text" autocomplete="name" name="customerName" [placeholder]="lang.isArabic() ? 'الاسم بالكامل' : 'Your full name'" [(ngModel)]="form.name" />
                 </div>
                 <div class="formgroup">
                   <label>{{ 'phoneNumber' | translate }} <span class="req">*</span></label>
@@ -40,37 +34,37 @@
             <h3 class="sectiontitle">{{ 'deliveryDetails' | translate }}</h3>
 
             <div class="formgroup delivery-location-group">
-              <label>{{ lang.isArabic() ? 'موقع التوصيل' : 'Delivery location' }} <span class="req">*</span></label>
+              <label>{{ lang.isArabic() ? 'مكان التوصيل' : 'Delivery location' }} <span class="req">*</span></label>
 
               @if (form.address) {
                 <div class="selected-address" role="status">
                   <span class="selected-address-icon" aria-hidden="true">⌖</span>
                   <div>
-                    <strong>{{ lang.isArabic() ? 'العنوان المحدد' : 'Selected address' }}</strong>
+                    <strong>{{ lang.isArabic() ? 'العنوان اللي اخترته' : 'Selected address' }}</strong>
                     <p>{{ form.address }}</p>
                   </div>
                 </div>
               }
 
               @if (mapLoading()) {
-                <div class="map-status">{{ lang.isArabic() ? 'جاري تحميل الخريطة...' : 'Loading map...' }}</div>
+                <div class="map-status">{{ lang.isArabic() ? 'الخريطة بتحمّل...' : 'Loading map...' }}</div>
               } @else if (mapUnavailable()) {
-                <div class="map-status">{{ lang.isArabic() ? 'الخريطة غير متاحة حالياً.' : 'Map is currently unavailable.' }}</div>
+                <div class="map-status">{{ lang.isArabic() ? 'الخريطة مش شغالة دلوقتي.' : 'Map is currently unavailable.' }}</div>
               } @else {
                 <div class="map-preview">
                   <div
                     #deliveryMap
                     class="delivery-map"
-                    [attr.aria-label]="lang.isArabic() ? 'خريطة موقع التوصيل' : 'Delivery location map'">
+                    [attr.aria-label]="lang.isArabic() ? 'خريطة مكان التوصيل' : 'Delivery location map'">
                   </div>
                   <div class="map-preview-footer">
-                    <span>{{ lang.isArabic() ? 'اسحب الدبوس أو اضغط على الخريطة لتحديد موقعك' : 'Drag the pin or tap the map to select your location' }}</span>
+                    <span>{{ lang.isArabic() ? 'حرّك الدبوس أو دوس على الخريطة عشان تحدد مكانك' : 'Drag the pin or tap the map to select your location' }}</span>
                     @if (latitude() !== null && longitude() !== null) {
                       <a
                         target="_blank"
                         rel="noopener noreferrer"
                         [href]="'https://www.google.com/maps/search/?api=1&query=' + latitude() + ',' + longitude()">
-                        {{ lang.isArabic() ? 'فتح في خرائط Google' : 'Open in Google Maps' }}
+                        {{ lang.isArabic() ? 'افتح في خرائط جوجل' : 'Open in Google Maps' }}
                       </a>
                     }
                   </div>
@@ -102,14 +96,14 @@
 
           <div class="formgroup">
             <label>{{ 'deliveryDate' | translate }} <span class="req">*</span></label>
-            @if (availabilityLoading()) {
-              <p class="datehint">{{ lang.isArabic() ? 'جاري تحميل مواعيد التوصيل...' : 'Loading delivery availability...' }}</p>
+            @if (availabilityLoading() && !minDate()) {
+              <p class="datehint">{{ lang.isArabic() ? 'بنحمّل مواعيد التوصيل...' : 'Loading delivery availability...' }}</p>
             } @else if (minDate()) {
               <div class="delivery-calendar">
                 <div class="calendar-header">
-                  <button type="button" (click)="moveCalendarMonth(-1)" [attr.aria-label]="lang.isArabic() ? 'الشهر السابق' : 'Previous month'">‹</button>
+                  <button type="button" (click)="moveCalendarMonth(-1)" [attr.aria-label]="lang.isArabic() ? 'الشهر اللي فات' : 'Previous month'">‹</button>
                   <strong>{{ calendarMonthLabel }}</strong>
-                  <button type="button" (click)="moveCalendarMonth(1)" [attr.aria-label]="lang.isArabic() ? 'الشهر التالي' : 'Next month'">›</button>
+                  <button type="button" (click)="moveCalendarMonth(1)" [attr.aria-label]="lang.isArabic() ? 'الشهر الجاي' : 'Next month'">›</button>
                 </div>
                 <div class="calendar-weekdays" [attr.aria-hidden]="true">
                   @for (weekday of (lang.isArabic() ? ['أ','ث','ر','خ','ج','س','ح'] : ['S','M','T','W','T','F','S']); track $index) {
@@ -135,7 +129,7 @@
                 </div>
               </div>
             } @else {
-              <p class="datehint">{{ lang.isArabic() ? 'تعذر تحميل التواريخ المتاحة.' : 'Could not load available delivery dates.' }}</p>
+              <p class="datehint">{{ lang.isArabic() ? 'مقدرناش نحمّل المواعيد المتاحة.' : 'Could not load available delivery dates.' }}</p>
             }
           </div>
 
@@ -143,12 +137,12 @@
             <div class="formsection account-section">
               <label class="checkboxlabel">
                 <input type="checkbox" [checked]="wantsAccount()" (change)="onWantsAccountChange($any($event.target).checked)" />
-                <span>{{ lang.isArabic() ? 'إنشاء حساب بهذا الطلب (اختياري)' : 'Create an account with this order (optional)' }}</span>
+                <span>{{ lang.isArabic() ? 'اعمل حساب مع الطلب ده (لو حابب)' : 'Create an account with this order (optional)' }}</span>
               </label>
 
               @if (accountStep() === 'details') {
                 <div class="formgroup">
-                  <label>{{ lang.isArabic() ? 'البريد الإلكتروني' : 'Email address' }} <span class="req">*</span></label>
+                  <label>{{ lang.isArabic() ? 'الإيميل' : 'Email address' }} <span class="req">*</span></label>
                   <input type="email" autocomplete="email" name="accountEmail" [placeholder]="'name@example.com'" [(ngModel)]="form.email" />
                 </div>
                 @if (wantsAccount()) {
@@ -165,29 +159,29 @@
                 }
                 <app-captcha (solved)="onAccountCaptchaSolved($event)" (expired)="onAccountCaptchaExpired()" />
                 <button type="button" class="paymobbtn" [disabled]="sendingAccountCode()" (click)="sendAccountCode()">
-                  {{ sendingAccountCode() ? (lang.isArabic() ? 'جاري الإرسال...' : 'Sending...') : (lang.isArabic() ? 'إرسال رمز التحقق' : 'Send verification code') }}
+                  {{ sendingAccountCode() ? (lang.isArabic() ? 'بنبعت...' : 'Sending...') : (lang.isArabic() ? 'ابعت كود التأكيد' : 'Send verification code') }}
                 </button>
               } @else {
-                <p class="datehint">{{ lang.isArabic() ? 'أدخل الرمز المرسل إلى' : 'Enter the code sent to' }} <strong>{{ form.email }}</strong></p>
+                <p class="datehint">{{ lang.isArabic() ? 'اكتب الكود اللي وصلك على' : 'Enter the code sent to' }} <strong>{{ form.email }}</strong></p>
                 <div class="formgroup">
-                  <label>{{ lang.isArabic() ? 'رمز التحقق' : 'Verification code' }}</label>
+                  <label>{{ lang.isArabic() ? 'كود التأكيد' : 'Verification code' }}</label>
                   <input type="text" autocomplete="one-time-code" name="accountCode" [(ngModel)]="accountCode" />
                 </div>
                 <app-captcha (solved)="onAccountCaptchaSolved($event)" (expired)="onAccountCaptchaExpired()" />
                 <div class="formrow">
-                  <button type="button" class="paymobbtn" (click)="backToAccountDetails()">{{ lang.isArabic() ? 'تعديل البيانات' : 'Edit details' }}</button>
-                  <button type="button" class="paymobbtn" [disabled]="sendingAccountCode() || !accountCaptchaToken" (click)="sendAccountCode()">{{ lang.isArabic() ? 'إعادة إرسال الرمز' : 'Resend code' }}</button>
+                  <button type="button" class="paymobbtn" (click)="backToAccountDetails()">{{ lang.isArabic() ? 'عدّل البيانات' : 'Edit details' }}</button>
+                  <button type="button" class="paymobbtn" [disabled]="sendingAccountCode() || !accountCaptchaToken" (click)="sendAccountCode()">{{ lang.isArabic() ? 'ابعت الكود تاني' : 'Resend code' }}</button>
                 </div>
                 <p class="datehint">
                   @if (wantsAccount()) {
-                    {{ lang.isArabic() ? 'بعد التحقق، اضغط على زر إتمام الطلب بالأسفل لإنشاء حسابك وإرسال طلبك.' : 'Once verified, press "Place order" below to create your account and submit the order.' }}
+                    {{ lang.isArabic() ? 'بعد ما تكتب الكود، دوس على "كمّل الطلب" تحت عشان نعمل حسابك ونبعت طلبك.' : 'Once verified, press "Place order" below to create your account and submit the order.' }}
                   } @else {
-                    {{ lang.isArabic() ? 'أدخل الرمز ثم اضغط على زر إتمام الطلب بالأسفل.' : 'Enter the code, then press "Place order" below.' }}
+                    {{ lang.isArabic() ? 'اكتب الكود وبعدين دوس على "كمّل الطلب" تحت.' : 'Enter the code, then press "Place order" below.' }}
                   }
                 </p>
               }
 
-              <p class="haveaccount">{{ lang.isArabic() ? 'لديك حساب بالفعل؟' : 'Already have an account?' }} <a (click)="savePendingCheckout()" [routerLink]="['/login']" [queryParams]="{ returnUrl: '/checkout' }">{{ 'login' | translate }}</a></p>
+              <p class="haveaccount">{{ lang.isArabic() ? 'عندك حساب؟' : 'Already have an account?' }} <a (click)="savePendingCheckout()" [routerLink]="['/login']" [queryParams]="{ returnUrl: '/checkout' }">{{ 'login' | translate }}</a></p>
             </div>
           }
 
@@ -195,19 +189,25 @@
             @if (cardAvailable()) {
               <button type="button" class="paymobbtn" [class.selected]="paymentMethod() === 'card'" [attr.aria-pressed]="paymentMethod() === 'card'" (click)="paymentMethod.set('card')">
                 <span class="card-symbol" aria-hidden="true">▰</span>
-                {{ lang.isArabic() ? 'بطاقة ائتمان أو خصم عبر Paymob' : 'Credit or debit card via Paymob' }}
+                {{ lang.isArabic() ? 'كارت بنكي عن طريق Paymob' : 'Credit or debit card via Paymob' }}
               </button>
             }
             <button type="button" class="paymobbtn" [class.selected]="paymentMethod() === 'cash_on_delivery'" [attr.aria-pressed]="paymentMethod() === 'cash_on_delivery'" (click)="paymentMethod.set('cash_on_delivery')">
-              {{ lang.isArabic() ? 'الدفع نقداً عند الاستلام' : 'Cash on delivery' }}
+              {{ lang.isArabic() ? 'كاش عند الاستلام' : 'Cash on delivery' }}
             </button>
           </div>
           @if (!cardAvailable()) {
-            <p class="payment-note">{{ lang.isArabic() ? 'الدفع بالبطاقة غير متاح حالياً.' : 'Card payment is not available right now.' }}</p>
+            <p class="payment-note">{{ lang.isArabic() ? 'الدفع بالكارت مش متاح دلوقتي.' : 'Card payment is not available right now.' }}</p>
           }
 
+          @if (error()) {
+            <app-error [message]="error()" />
+            @if (retryOrderId()) {
+              <a class="haveaccount" routerLink="/orders">{{ lang.isArabic() ? 'افتح الطلب وجرّب تدفع تاني' : 'View order and retry payment' }}</a>
+            }
+          }
           <button type="submit" class="placeorderbtn" [disabled]="loading() || cart.cartItems().length === 0">
-            {{ loading() ? ('loading' | translate) : (paymentMethod() === 'card' ? (lang.isArabic() ? 'ادفع بالبطاقة' : 'Pay by card') : ('placeOrder' | translate)) + ' - ' + (total | currency) }}
+            {{ loading() ? ('loading' | translate) : (paymentMethod() === 'card' ? (lang.isArabic() ? 'ادفع بالكارت' : 'Pay by card') : ('placeOrder' | translate)) + ' - ' + (total | currency) }}
           </button>
 
         </form>

@@ -25,7 +25,7 @@
       <div class="vp-status-text-area">
         @if (!isBoxComplete) {
           <p class="vp-remaining">
-            {{ lang.isArabic() ? 'اختر ' + remaining + ' قطع إضافية ' : 'Select ' + remaining + ' more pieces ' }}
+            {{ lang.isArabic() ? 'اختار ' + remaining + ' قطع كمان ' : 'Select ' + remaining + ' more pieces ' }}
             ({{ remaining / 4 }} {{ lang.t().rowsRemaining }})
           </p>
         } @else {
@@ -144,12 +144,12 @@
       @if (isBoxComplete) {
         {{ lang.t().addBoxToCart }} {{ formatPrice(product.price) }}
       } @else {
-        {{ lang.isArabic() ? 'اختر ' + remaining + ' قطع إضافية للمتابعة' : 'Select ' + remaining + ' more pieces' }}
+        {{ lang.isArabic() ? 'اختار ' + remaining + ' قطع كمان عشان تكمّل' : 'Select ' + remaining + ' more pieces' }}
       }
     } @else {
       @if (selected()) {
         {{ lang.isArabic() 
-          ? 'أضف قالب ' + (selected()!.labelAr || selected()!.label) + ' للسلة — ' + formatPrice(finalPrice)
+          ? 'ضيف قالب ' + (selected()!.labelAr || selected()!.label) + ' للسلة — ' + formatPrice(finalPrice)
           : 'Add ' + selected()!.label + ' Bar to Cart — ' + formatPrice(finalPrice)
         }}
       } @else {

@@ -40,12 +40,12 @@ export class ForgetPassPage {
     const cleanEmail = this.email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       this.error.set(
-        this.lang.isArabic() ? 'يرجى إدخال بريد إلكتروني صحيح.' : 'Please enter a valid email address.'
+        this.lang.isArabic() ? 'اكتب إيميل صح.' : 'Please enter a valid email address.'
       );
       return;
     }
     if (!this.captchaToken) {
-      this.error.set(this.lang.isArabic() ? 'يرجى إكمال اختبار التحقق.' : 'Please complete the CAPTCHA.');
+      this.error.set(this.lang.isArabic() ? 'كمّل خطوة التحقق الأول.' : 'Please complete the CAPTCHA.');
       return;
     }
 
@@ -56,7 +56,7 @@ export class ForgetPassPage {
     this.error.set('');
     if (!this.confirmCode.trim()) {
       this.error.set(
-        this.lang.isArabic() ? 'يرجى إدخال رمز التحقق.' : 'Please enter the verification code.'
+        this.lang.isArabic() ? 'اكتب كود التأكيد.' : 'Please enter the verification code.'
       );
       return;
     }
@@ -70,7 +70,7 @@ export class ForgetPassPage {
         this.success.set('');
         this.step.set('newPassword');
       },
-      error: () => this.error.set(this.lang.isArabic() ? 'الرمز غير صحيح أو انتهت صلاحيته.' : 'The code is incorrect or expired.')
+      error: () => this.error.set(this.lang.isArabic() ? 'الكود غلط أو انتهى.' : 'The code is incorrect or expired.')
     });
   }
 
@@ -78,19 +78,19 @@ export class ForgetPassPage {
     this.error.set('');
     if (!this.newPassword || !this.confirmNewPassword) {
       this.error.set(
-        this.lang.isArabic() ? 'يرجى ملء كلا الحقلين لكلمة المرور.' : 'Please fill in both password fields.'
+        this.lang.isArabic() ? 'اكتب كلمة السر في الخانتين.' : 'Please fill in both password fields.'
       );
       return;
     }
     if (this.newPassword.length < 8) {
       this.error.set(
-        this.lang.isArabic() ? 'يجب أن تتكون كلمة المرور من ٨ أحرف على الأقل.' : 'Password must be at least 8 characters.'
+        this.lang.isArabic() ? 'كلمة السر لازم تكون ٨ حروف على الأقل.' : 'Password must be at least 8 characters.'
       );
       return;
     }
     if (this.newPassword !== this.confirmNewPassword) {
       this.error.set(
-        this.lang.isArabic() ? 'كلمات المرور غير متطابقة.' : 'Passwords do not match.'
+        this.lang.isArabic() ? 'كلمتين السر مش زي بعض.' : 'Passwords do not match.'
       );
       return;
     }
@@ -100,14 +100,14 @@ export class ForgetPassPage {
       finalize(() => this.loading.set(false))
     ).subscribe({
       next: () => this.router.navigate(['/login']),
-      error: () => this.error.set(this.lang.isArabic() ? 'تعذر تحديث كلمة المرور. ابدأ من جديد.' : 'Could not update the password. Please start again.')
+      error: () => this.error.set(this.lang.isArabic() ? 'مقدرناش نغير كلمة السر. ابدأ من الأول.' : 'Could not update the password. Please start again.')
     });
   }
 
   resendCode() {
     this.error.set('');
     if (!this.captchaToken) {
-      this.error.set(this.lang.isArabic() ? 'يرجى إكمال اختبار التحقق أولاً.' : 'Complete the CAPTCHA first.');
+      this.error.set(this.lang.isArabic() ? 'كمّل خطوة التحقق الأول.' : 'Complete the CAPTCHA first.');
       return;
     }
     this.sendCode(this.email, false);
@@ -135,12 +135,12 @@ export class ForgetPassPage {
         this.email = cleanEmail;
         this.success.set(
           this.lang.isArabic()
-            ? 'إذا كان هناك حساب مرتبط بهذا البريد الإلكتروني فقد تم إرسال رمز التحقق.'
+            ? 'لو الإيميل ده عليه حساب، هيوصلك كود التأكيد.'
             : 'If an account exists for this email, a verification code has been sent.'
         );
         if (advance) this.step.set('code');
       },
-      error: () => this.error.set(this.lang.isArabic() ? 'تعذر إرسال رمز التحقق. حاول مجدداً.' : 'Could not send a verification code. Please try again.')
+      error: () => this.error.set(this.lang.isArabic() ? 'مقدرناش نبعت الكود. جرّب تاني.' : 'Could not send a verification code. Please try again.')
     });
   }
 }

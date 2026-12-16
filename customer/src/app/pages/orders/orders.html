@@ -32,12 +32,12 @@
         </div>
         @if (order.paymentMethod === 'card') {
           <p class="payment-status" [class]="'payment-' + order.paymentStatus">
-            {{ lang.isArabic() ? 'الدفع عبر باي موب:' : 'Paymob payment:' }} {{ paymentLabel(order.paymentStatus) }}
+            {{ lang.isArabic() ? 'الدفع بالكارت:' : 'Paymob payment:' }} {{ paymentLabel(order.paymentStatus) }}
           </p>
         }
         @if (order.paymentMethod === 'card' && (order.paymentStatus === 'pending' || order.paymentStatus === 'failed') && order.status !== 'cancelled') {
           <button class="cancelbtn" type="button" [disabled]="retryingId() === order.id" (click)="retryPayment(order.id)">
-            {{ retryingId() === order.id ? ('loading' | translate) : (lang.isArabic() ? 'أعد محاولة الدفع بالبطاقة' : 'Retry card payment') }}
+            {{ retryingId() === order.id ? ('loading' | translate) : (lang.isArabic() ? 'جرّب تدفع بالكارت تاني' : 'Retry card payment') }}
           </button>
         }
 

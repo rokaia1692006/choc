@@ -60,6 +60,8 @@ export interface Product {
   badge?: string;
   badgeAr?: string;
   inStock?: boolean;
+  /** Boxes/bars left to sell; null or missing = not tracked (made to order). */
+  stockLeft?: number | null;
   availability?: ProductAvailability;
   variants?: productTypes[];
   mixedBox?: MixedBox | null;
@@ -73,10 +75,14 @@ export interface Category {
   nameAr: string;
 }
 
+/** At or below this many left, the shop shows "Only N left". */
+export const LOW_STOCK_THRESHOLD = 5;
+
 export function isProductAvailableNow(product: Product, now = Date.now()): boolean {
   const startsAt = product.availability?.from ? Date.parse(product.availability.from) : null;
   const endsAt = product.availability?.until ? Date.parse(product.availability.until) : null;
   return product.inStock !== false
+    && product.stockLeft !== 0
     && (startsAt === null || !Number.isFinite(startsAt) || startsAt <= now)
     && (endsAt === null || !Number.isFinite(endsAt) || endsAt > now);
 }
@@ -90,11 +96,15 @@ export function productAvailabilityMessage(product: Product, isArabic: boolean, 
   }).format(value);
 
   if (endsAt !== null && Number.isFinite(endsAt) && endsAt <= now) {
-    return isArabic ? `مغلق منذ ${formatDate(endsAt)}` : `Closed since ${formatDate(endsAt)}`;
+    return isArabic ? `خلص يوم ${formatDate(endsAt)}` : `Closed since ${formatDate(endsAt)}`;
   }
   if (startsAt !== null && Number.isFinite(startsAt) && startsAt > now) {
-    return isArabic ? `متاح من ${formatDate(startsAt)}` : `Available from ${formatDate(startsAt)}`;
+    return isArabic ? `هيبقى متاح من ${formatDate(startsAt)}` : `Available from ${formatDate(startsAt)}`;
   }
-  if (product.inStock === false) return isArabic ? 'غير متوفر حالياً' : 'Currently unavailable';
+  if (product.stockLeft === 0) return isArabic ? 'خلصت الكمية' : 'Sold out';
+  if (product.inStock === false) return isArabic ? 'مش متوفر دلوقتي' : 'Currently unavailable';
+  if (product.stockLeft != null && product.stockLeft <= LOW_STOCK_THRESHOLD) {
+    return isArabic ? `فاضل ${product.stockLeft} بس` : `Only ${product.stockLeft} left`;
+  }
   return null;
 }

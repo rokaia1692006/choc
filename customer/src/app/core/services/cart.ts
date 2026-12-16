@@ -64,7 +64,21 @@ export class CartService {
     } catch {}
   }
 
-  addToCart(product: Product, selection: BoxSelection[] = []) {
+  /** How many of this product are in the cart, across all its lines (plain, flavours, box choices). */
+  quantityOf(productId: string | number): number {
+    const id = String(productId);
+    return this.items().filter(i => String(i.product.id) === id).reduce((sum, i) => sum + i.quantity, 0);
+  }
+
+  /** How many more of this product can be added; Infinity when the shop doesn't track its stock. */
+  remainingStock(product: Product): number {
+    if (product.stockLeft == null) return Infinity;
+    return Math.max(0, product.stockLeft - this.quantityOf(product.id));
+  }
+
+  /** Adds one; returns false (and changes nothing) when no stock is left for it. */
+  addToCart(product: Product, selection: BoxSelection[] = []): boolean {
+    if (this.remainingStock(product) <= 0) return false;
     const current = this.items();
 
     const targetCartId = `${product.id}-${product.name.replace(/\s+/g, '')}`;
@@ -79,6 +93,7 @@ export class CartService {
     } else {
       this.items.set([...current, { cartItemId: targetCartId, product, quantity: 1, selection }]);
     }
+    return true;
   }
 
   removeFromCart(cartItemId: string) {
@@ -89,6 +104,13 @@ export class CartService {
     if (quantity <= 0) {
       this.removeFromCart(cartItemId);
       return;
+    }
+    const line = this.items().find(i => i.cartItemId === cartItemId);
+    if (!line) return;
+    if (quantity > line.quantity) {
+      // Never more than the stock left: what's in other lines of the same product counts too.
+      quantity = Math.min(quantity, line.quantity + this.remainingStock(line.product));
+      if (quantity === line.quantity) return;
     }
     this.items.set(this.items().map(i =>
       i.cartItemId === cartItemId ? { ...i, quantity } : i

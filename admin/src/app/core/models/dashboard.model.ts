@@ -31,7 +31,7 @@ export interface ScheduleSettings {
   fuelPricePerLiter?: number;
   vehicleEfficiencyKmPerLiter?: number;
   deliveryPricePerKm?: number;
-  /** Default production units per week (Sat–Fri); 0 = no weekly limit. */
+  /** Default products per week (Sat–Fri; a box counts as 1); 0 = no weekly limit. */
   weeklyUnitLimit?: number;
 }
 
@@ -39,7 +39,7 @@ export interface ScheduleSettings {
 export interface WeekCapacity {
   weekStart: string;
   weekEnd: string;
-  /** Production units allowed that week; 0 = no weekly limit. */
+  /** Products allowed that week (a box counts as 1); 0 = no weekly limit. */
   limit: number;
   /** True when this week has its own limit instead of the default. */
   isCustom: boolean;
